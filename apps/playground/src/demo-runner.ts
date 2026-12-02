@@ -88,15 +88,14 @@ async function runDemo(
   onEvent({ type: 'phase', runId, phase: 'compiling' });
   await sleep(STEP_MS, signal);
   if (scenario === 'compile_error') {
+    const solution = request.files.at(-1);
     return answer('compile_error', {
       diagnostics: [
         {
           severity: 'error',
           code: 'DEMO1',
           message: 'Демо: ошибка в коде',
-          file: 'solution.js',
-          line: 2,
-          column: 1,
+          ...(solution && { file: solution.path, line: 2, column: 1 }),
         },
       ],
       incomplete: true,

@@ -13,8 +13,8 @@
 | ENG-003 | Формат данных, схема, registry | DONE | [PR 1](https://github.com/GhostGQ/challenge-engine/pull/1), CI прошёл |
 | ENG-004 | Состояния запуска, отмена, таймаут | DONE | [PR 2](https://github.com/GhostGQ/challenge-engine/pull/2), CI прошёл |
 | ENG-005 | Playground с демонстрационным runner | DONE | [PR 3](https://github.com/GhostGQ/challenge-engine/pull/3), CI прошёл |
-| ENG-006 | Общие тесты для runner | REVIEW | Локально проверено, CI ещё не запускался |
-| ENG-007 | Controller и React Provider | TODO | Сначала решить Q-3 |
+| ENG-006 | Общие тесты для runner | DONE | [PR 4](https://github.com/GhostGQ/challenge-engine/pull/4), CI прошёл |
+| ENG-007 | Controller и React Provider | REVIEW | Локально проверено, CI ещё не запускался |
 | ENG-008 | Пробная установка пакетов | TODO | |
 | SP-06 | Установка в отдельный Vite-проект | TODO | Вместе с ENG-008 |
 
@@ -24,6 +24,7 @@
 |---|---|
 | Q-1 | Файлы тестов идут в запросе, поле `tests` |
 | Q-2 | В результате есть поле `incomplete` |
+| Q-3 | Передаётся фабрика. Она создаёт отдельный runner для каждого экрана |
 
 ## Открытые вопросы
 
@@ -31,5 +32,4 @@
 
 | ID | Вопрос | Предложение | Нужно для |
 |---|---|---|---|
-| Q-3 | Кто владеет runner, если экранов два? | Передавать фабрику, которая создаёт runner для каждого экрана | ENG-007 |
 | Q-4 | Какие ID разрешены необязательным тестам? Запрос перечисляет только обязательные, поэтому чужой ID не отличить | Добавить в запрос список необязательных тестов | ENG-010 |

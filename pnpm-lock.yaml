@@ -32,9 +32,9 @@ importers:
 
   apps/playground:
     dependencies:
-      '@challenge-engine/react':
+      '@challenge-engine/core':
         specifier: workspace:*
-        version: link:../../packages/react
+        version: link:../../packages/core
       react:
         specifier: ^19.3.1
         version: 19.3.1

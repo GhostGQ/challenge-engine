@@ -34,15 +34,15 @@ export interface RunSessionOptions {
 }
 
 export interface RunSession {
-  getState(): RunState;
-  subscribe(listener: () => void): () => void;
+  readonly getState: () => RunState;
+  readonly subscribe: (listener: () => void) => () => void;
   /**
    * Resolves after cleanup. The result is in the state earlier, at `terminal`.
    * Rejects with `RunRejectedError` if the run did not start.
    */
-  run(request: ExecutionRequest): Promise<ExecutionResult>;
-  cancel(): void;
-  dispose(): Promise<void>;
+  readonly run: (request: ExecutionRequest) => Promise<ExecutionResult>;
+  readonly cancel: () => void;
+  readonly dispose: () => Promise<void>;
 }
 
 export class RunRejectedError extends Error {

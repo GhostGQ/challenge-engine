@@ -217,12 +217,19 @@ import { createJavaScriptRunner } from '@challenge-engine/runner-js';
 import '@challenge-engine/react/styles.css';
 
 // Вне render; URL выбирает интегратор, не учащийся.
-const runner = createJavaScriptRunner({ sandboxUrl: config.sandboxUrl });
+// Registry хранит фабрики runner: каждый экран получает свой runner.
+const registry = createRunnerRegistry([
+  {
+    profile: { id: 'js-function-v1', version: 1 },
+    limits,
+    createRunner: () => createJavaScriptRunner({ sandboxUrl: config.sandboxUrl }),
+  },
+]);
 const editor = createMonacoEditor();
 
 <ChallengeWorkspace
   challenge={definition}
-  runner={runner}
+  registry={registry}
   editor={editor}
   theme="dark"
   messages={ruMessages}
@@ -235,7 +242,7 @@ const editor = createMonacoEditor();
 ### 7.2 Compound components
 
 ```tsx
-<ChallengeProvider challenge={definition} runner={runner} editor={editor}>
+<ChallengeProvider challenge={definition} registry={registry} editor={editor}>
   <MyLayout>
     <FileTabs />
     <ChallengeEditor />
@@ -250,17 +257,17 @@ const editor = createMonacoEditor();
 </ChallengeProvider>
 ```
 
-Компоненты подключаются независимо, не требуют layout Workspace. Provider владеет controller с явно документированным lifecycle; callback refs актуальны; unmount/смена revision отменяет активный run и освобождает owned ресурсы. Если runner instance передан извне, политика владения/dispose фиксируется: на первом этапе runner factory создаёт отдельную сессию на controller, ресурсы не разделяются между workspace. React StrictMode mount/unmount и два одновременных workspace не должны конфликтовать. Компоненты без Provider выдают понятную ошибку.
+Компоненты подключаются независимо, не требуют layout Workspace. Provider владеет controller с явно документированным lifecycle; callback refs актуальны; unmount/смена revision отменяет активный run и освобождает owned ресурсы. Эффект Provider вызывает `resume()`, а cleanup — `suspend()` (не `dispose()`): StrictMode и `<Activity>` повторно запускают эффекты на том же состоянии. Новый controller создаётся при смене `challenge.id`, `revision` или профиля. Runner создаётся фабрикой из registry: на первом этапе отдельная сессия и отдельный runner на controller, ресурсы не разделяются между workspace. React StrictMode mount/unmount и два одновременных workspace не должны конфликтовать. Компоненты без Provider выдают понятную ошибку.
 
 ### 7.3 Headless
 
 ```tsx
 const { files, activePath, setActivePath, updateFile,
-  run, cancel, reset, status, result, logs, diagnostics,
-  capabilities } = useChallenge();
+  run, cancel, reset, phase, result, logs, diagnostics,
+  startError, capabilities } = useChallenge();
 ```
 
-Core также предоставляет `createChallengeController(options)` со snapshot/subscription, run/cancel/reset/dispose, без React. React binding использует подписку на store; пользователь может написать собственный editor, кнопки, тестовый результат и console. Hook не вызывает код в host. Состояние mutable только через публичные методы. Controlled draft API (initialFiles/onFilesChange) поддерживает интеграцию с local storage или backend без собственной базы данных библиотеки. Не сбрасывать несохранённый код без явного reset/revision policy со стороны host. Асинхронный callback host не блокирует завершение runner; ошибки интегратора не маскируются под ошибки кода.
+Core также предоставляет `createChallengeController(options)` со snapshot/subscription, run/cancel/reset/suspend/resume/dispose, без React. Если запуск не начался из-за неверного запроса (например, код слишком большой), причина лежит в `startError`; `run()` в таком случае возвращает `null`. React binding использует подписку на store; пользователь может написать собственный editor, кнопки, тестовый результат и console. Hook не вызывает код в host. Состояние mutable только через публичные методы. Controlled draft API (initialFiles/onFilesChange) поддерживает интеграцию с local storage или backend без собственной базы данных библиотеки. Не сбрасывать несохранённый код без явного reset/revision policy со стороны host. Асинхронный callback host не блокирует завершение runner; ошибки интегратора не маскируются под ошибки кода.
 
 ### 7.4 Кастомизация и доступность
 

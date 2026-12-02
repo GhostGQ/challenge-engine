@@ -1,12 +1,7 @@
-import {
-  RunRejectedError,
-  type ExecutionRequest,
-  type RunPhase,
-  type RunSession,
-  type RunStatus,
-} from '@challenge-engine/core';
-import { useState, useSyncExternalStore, type ComponentType } from 'react';
-import { scenarios, type Scenario } from './demo-runner';
+import type { ChallengeDefinition, RunPhase, RunStatus } from '@challenge-engine/core';
+import { useChallenge } from '@challenge-engine/react';
+import { useState, type ComponentType } from 'react';
+import { demoProfile, scenarios, type Scenario } from './demo-runner';
 import type { EditorProps } from './editor';
 
 const phaseNames: Record<RunPhase, string> = {
@@ -33,48 +28,33 @@ function starterFor(scenario: Scenario): string {
   return `// demo: ${scenario}\nexport function once(fn) {\n  return fn;\n}\n`;
 }
 
-function makeRequest(content: string): ExecutionRequest {
-  return {
-    protocolVersion: 1,
-    runId: crypto.randomUUID(),
-    challengeId: 'example_js_once_001',
-    revision: 1,
-    executionProfileId: 'demo',
-    executionProfileVersion: 1,
-    files: [{ path: 'solution.js', content }],
-    tests: { id: 'demo-tests', files: [], requiredTestIds: ['t1', 't2', 't3'] },
-  };
-}
+export const demoChallenge: ChallengeDefinition = {
+  id: 'example_js_once_001',
+  revision: 1,
+  profile: demoProfile,
+  starterFiles: [{ path: 'solution.js', content: starterFor('accepted') }],
+  editablePaths: ['solution.js'],
+  tests: { id: 'demo-tests', files: [], requiredTestIds: ['t1', 't2', 't3'] },
+};
 
 export interface AppProps {
-  readonly session: RunSession;
   readonly Editor: ComponentType<EditorProps>;
 }
 
-export function App({ session, Editor }: AppProps) {
-  const state = useSyncExternalStore(session.subscribe, session.getState);
+export function App({ Editor }: AppProps) {
+  const challenge = useChallenge();
   const [scenario, setScenario] = useState<Scenario>('accepted');
-  const [code, setCode] = useState(() => starterFor('accepted'));
-  const [startError, setStartError] = useState('');
+  const { activePath, phase, startError } = challenge;
+  const code = challenge.files.find((file) => file.path === activePath)?.content ?? '';
   // After a rejected start the previous result would be misleading.
-  const result = startError ? null : state.result;
-  const logs = startError ? [] : state.logs;
-  const busy = state.phase !== 'idle';
+  const result = startError ? null : challenge.result;
+  const logs = startError ? [] : challenge.logs;
+  const busy = phase !== 'idle';
+  const startMessage = startError && 'Запуск не начался: код больше 100 КБ';
 
   function load(next: Scenario) {
     setScenario(next);
-    setCode(starterFor(next));
-    setStartError('');
-  }
-
-  async function run() {
-    setStartError('');
-    try {
-      await session.run(makeRequest(code));
-    } catch (error) {
-      const badCode = error instanceof RunRejectedError && error.code === 'invalid_request';
-      setStartError(badCode ? 'Запуск не начался: код больше 100 КБ' : 'Запуск не начался');
-    }
+    challenge.updateFile(activePath, starterFor(next));
   }
 
   return (
@@ -93,16 +73,16 @@ export function App({ session, Editor }: AppProps) {
         </select>
       </label>
 
-      <Editor value={code} onChange={setCode} />
+      <Editor value={code} onChange={(value) => challenge.updateFile(activePath, value)} />
 
       <div className="buttons">
-        <button type="button" onClick={() => void run()} disabled={busy}>
+        <button type="button" onClick={() => void challenge.run()} disabled={busy}>
           Запустить
         </button>
         <button
           type="button"
-          onClick={() => session.cancel()}
-          disabled={!busy || state.phase === 'terminal'}
+          onClick={challenge.cancel}
+          disabled={!busy || phase === 'terminal'}
         >
           Отменить
         </button>
@@ -112,7 +92,7 @@ export function App({ session, Editor }: AppProps) {
       </div>
 
       <p role="status" className="status" data-status={result?.status}>
-        {startError || (result ? statusNames[result.status] : phaseNames[state.phase])}
+        {startMessage || (result ? statusNames[result.status] : phaseNames[phase])}
         {result?.incomplete && ', проверено не всё'}
       </p>
 

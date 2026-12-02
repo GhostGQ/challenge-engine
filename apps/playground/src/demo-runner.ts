@@ -143,9 +143,15 @@ async function runDemo(
 }
 
 export function createDemoRunner(): ChallengeRunner {
+  const disposed = new AbortController();
   return {
     initialize: () => Promise.resolve(),
-    run: runDemo,
-    dispose: () => Promise.resolve(),
+    // Dispose stops a pending run the same way as the run's own abort.
+    run: (request, context) =>
+      runDemo(request, { ...context, signal: AbortSignal.any([context.signal, disposed.signal]) }),
+    dispose: () => {
+      disposed.abort();
+      return Promise.resolve();
+    },
   };
 }

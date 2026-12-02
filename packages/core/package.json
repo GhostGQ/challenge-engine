@@ -1,0 +1,12 @@
+{
+  "name": "@challenge-engine/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+  },
+  "files": ["dist"],
+  "dependencies": { "@challenge-engine/protocol": "workspace:*" }
+}

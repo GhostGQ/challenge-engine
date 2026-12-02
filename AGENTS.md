@@ -23,7 +23,8 @@
 | `pnpm typecheck` | Проверяет типы в пакетах, тестах и playground |
 | `pnpm test` | Запускает тесты |
 | `pnpm build` | Собирает пакеты и playground |
-| `pnpm dev` | Открывает playground локально |
+| `pnpm dev` | Запускает страницу превью, правки видны сразу |
+| `pnpm preview` | Собирает страницу как для GitHub Pages и открывает её |
 
 Команд `test:e2e` и `test:security` пока нет. Они появятся вместе с первым runner (0.2.0).
 

@@ -12,8 +12,8 @@
 | ENG-002 | AGENTS.md, ADR, карта, backlog | DONE | ADR-001 принят |
 | ENG-003 | Формат данных, схема, registry | DONE | [PR 1](https://github.com/GhostGQ/challenge-engine/pull/1), CI прошёл |
 | ENG-004 | Состояния запуска, отмена, таймаут | DONE | [PR 2](https://github.com/GhostGQ/challenge-engine/pull/2), CI прошёл |
-| ENG-005 | Playground с демонстрационным runner | REVIEW | Локально проверено, CI ещё не запускался |
-| ENG-006 | Общие тесты для runner | TODO | |
+| ENG-005 | Playground с демонстрационным runner | DONE | [PR 3](https://github.com/GhostGQ/challenge-engine/pull/3), CI прошёл |
+| ENG-006 | Общие тесты для runner | REVIEW | Локально проверено, CI ещё не запускался |
 | ENG-007 | Controller и React Provider | TODO | Сначала решить Q-3 |
 | ENG-008 | Пробная установка пакетов | TODO | |
 | SP-06 | Установка в отдельный Vite-проект | TODO | Вместе с ENG-008 |

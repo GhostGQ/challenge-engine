@@ -10,8 +10,8 @@
 |---|---|---|---|
 | ENG-001 | Workspace, TypeScript, lint, CI | DONE | [CI прошёл](https://github.com/GhostGQ/challenge-engine/actions/runs/46910645125) |
 | ENG-002 | AGENTS.md, ADR, карта, backlog | DONE | ADR-001 принят |
-| ENG-003 | Формат данных, схема, registry | REVIEW | Локально проверено, CI ещё не запускался |
-| ENG-004 | Состояния запуска, отмена, таймаут | TODO | |
+| ENG-003 | Формат данных, схема, registry | DONE | [PR 1](https://github.com/GhostGQ/challenge-engine/pull/1), CI прошёл |
+| ENG-004 | Состояния запуска, отмена, таймаут | REVIEW | Локально проверено, CI ещё не запускался |
 | ENG-005 | Playground с демонстрационным runner | TODO | |
 | ENG-006 | Общие тесты для runner | TODO | |
 | ENG-007 | Controller и React Provider | TODO | Сначала решить Q-3 |

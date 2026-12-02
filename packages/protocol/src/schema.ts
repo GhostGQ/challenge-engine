@@ -20,7 +20,7 @@ export type ParseResult<T> =
 
 const encoder = new TextEncoder();
 
-function fitsInBytes(texts: Iterable<string>, limit: number): boolean {
+export function fitsInBytes(texts: Iterable<string>, limit: number): boolean {
   let total = 0;
   for (const text of texts) {
     // UTF-8 is never shorter than the string length, so huge text is not encoded.

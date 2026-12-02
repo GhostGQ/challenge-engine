@@ -1,69 +1,746 @@
 :root {
   color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
+  --bg: light-dark(oklch(1 0 0), oklch(0.19 0.008 340));
+  --panel: light-dark(oklch(0.97 0.004 340), oklch(0.235 0.01 340));
+  --border: light-dark(oklch(0.9 0.006 340), oklch(0.33 0.012 340));
+  --ink: light-dark(oklch(0.22 0.02 340), oklch(0.94 0.005 340));
+  --muted: light-dark(oklch(0.46 0.02 340), oklch(0.74 0.012 340));
+  --accent: light-dark(oklch(0.42 0.16 340), oklch(0.78 0.13 340));
+  --on-accent: light-dark(oklch(1 0 0), oklch(0.2 0.05 340));
+  --ok: light-dark(oklch(0.45 0.13 150), oklch(0.8 0.15 150));
+  --bad: light-dark(oklch(0.48 0.18 25), oklch(0.76 0.14 25));
+  --warn: light-dark(oklch(0.5 0.11 70), oklch(0.82 0.12 80));
+  --mono: ui-monospace, Menlo, Consolas, monospace;
+  --control: 2rem;
+  background: var(--bg);
 }
 
-main {
-  max-width: 45rem;
-  margin: 0 auto;
-  padding: 1rem;
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  font: 0.875rem/1.5 system-ui, sans-serif;
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 h2 {
-  margin-bottom: 0.25rem;
-  font-size: 1.1rem;
+  font-size: 1.25rem;
+  line-height: 1.3;
 }
 
-textarea {
-  box-sizing: border-box;
-  width: 100%;
-  margin: 1rem 0;
-  padding: 0.75rem;
+h3 {
+  font-size: 0.875rem;
 }
 
-textarea,
+svg {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+code,
+pre,
+.text-editor {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+}
+
+code,
 pre {
-  font: 0.9rem/1.5 ui-monospace, monospace;
+  background: var(--panel);
+  border-radius: 6px;
+}
+
+code {
+  padding: 0.1em 0.3em;
+  overflow-wrap: anywhere;
 }
 
 pre {
-  max-height: 15rem;
-  overflow: auto;
+  margin: 0;
   padding: 0.75rem;
-  border: 1px solid;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
+/* Controls */
 
 button,
 select {
-  padding: 0.4rem 0.8rem;
+  min-height: var(--control);
+  padding: 0 0.75rem;
   font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
-.notice {
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+
+select {
+  max-width: 100%;
+}
+
+button:not(:disabled):hover,
+select:hover {
+  background: var(--panel);
+  border-color: var(--muted);
+}
+
+button:not(:disabled):active {
+  background: var(--border);
+}
+
+button:disabled {
+  color: var(--muted);
+  background: var(--panel);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+button.primary:not(:disabled) {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+
+button.primary:not(:disabled):hover {
+  background: color-mix(in oklch, var(--accent) 88%, var(--ink));
+}
+
+button.primary:not(:disabled):active {
+  background: color-mix(in oklch, var(--accent) 76%, var(--ink));
+}
+
+button.icon {
+  width: var(--control);
+  padding: 0;
+}
+
+textarea {
+  width: 100%;
   padding: 0.5rem 0.75rem;
-  border: 1px dashed;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
-.status {
+textarea:hover {
+  border-color: var(--muted);
+}
+
+:is(button, select, textarea, summary, pre, .tab-panel, .divider):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+button.primary:focus-visible {
+  outline-offset: 2px;
+}
+
+/* Shell */
+
+.app {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 600;
+}
+
+.header h1 {
+  font-weight: 400;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.switcher {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.switcher select {
+  flex: 1;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.demo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.375rem 1rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 0.8125rem;
+}
+
+/* Fixed, so it never adds page scroll. Monaco puts its own hidden block in the body. */
+.monaco-aria-container {
+  position: fixed !important;
+  top: 0;
+}
+
+.sr-only {
+  position: fixed;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.view-switch {
+  display: none;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, var(--left)) auto minmax(0, var(--right));
+  min-height: 0;
+}
+
+.right {
+  display: grid;
+  grid-template-rows: minmax(0, var(--top)) auto minmax(0, var(--bottom));
+  min-height: 0;
+}
+
+.problem,
+.code,
+.tests {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.divider {
+  position: relative;
+  background: var(--border);
+  touch-action: none;
+  transition: background-color 150ms;
+}
+
+/* A thin line with a wider grab area. */
+.divider::after {
+  content: '';
+  position: absolute;
+  inset: 0 -5px;
+  z-index: 6;
+}
+
+.divider[aria-orientation='vertical'] {
+  width: 1px;
+  cursor: col-resize;
+}
+
+.divider[aria-orientation='horizontal'] {
+  height: 1px;
+  cursor: row-resize;
+}
+
+.divider[aria-orientation='horizontal']::after {
+  inset: -5px 0;
+}
+
+.divider:hover {
+  background: var(--muted);
+}
+
+.divider:active,
+.divider:focus-visible {
+  background: var(--accent);
+}
+
+.divider:focus-visible {
+  z-index: 7;
+  outline-offset: 0;
+}
+
+/* Tabs */
+
+.tabs {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tab-list,
+.code-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel);
+}
+
+.tab-list {
+  overflow-x: auto;
+}
+
+.tab {
+  min-height: 2.5rem;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+
+.tab:not(:disabled):hover {
+  color: var(--ink);
+  background: none;
+}
+
+.tab[aria-selected='true'] {
+  color: var(--ink);
+  font-weight: 600;
+  border-bottom-color: var(--accent);
+}
+
+.tab-panel {
+  flex: 1;
+  min-height: 0;
+  padding: 1rem;
+  overflow: auto;
+}
+
+.tabs[data-variant] {
+  display: block;
+}
+
+[data-variant] > .tab-list {
+  min-height: 0;
+  gap: 0.25rem;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+[data-variant] .tab {
+  min-height: var(--control);
+  border: 1px solid transparent;
+  border-radius: 6px;
+}
+
+[data-variant] .tab[aria-selected='true'] {
+  border-color: var(--accent);
+}
+
+[data-variant] > .tab-panel {
+  padding: 0.75rem 0 0;
+}
+
+.tab-panel h3 {
+  margin: 0.75rem 0 0.25rem;
+}
+
+/* Problem */
+
+.prose {
+  max-width: 70ch;
+}
+
+.prose > * + * {
+  margin-top: 0.75rem;
+}
+
+.prose > section > * + * {
+  margin-top: 0.5rem;
+}
+
+.prose ul {
+  padding-left: 1.25rem;
+}
+
+.prose li + li {
+  margin-top: 0.25rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  color: var(--muted);
+}
+
+.facts div {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.facts dt::after {
+  content: ':';
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--ink);
+}
+
+/* A picture of the result, not controls. */
+.picture {
+  margin-inline: 0;
+  margin-bottom: 0;
+}
+
+.picture > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  user-select: none;
+}
+
+.picture-value {
+  width: 100%;
   font-size: 1.25rem;
   font-weight: 600;
 }
 
-[data-status='accepted'],
-[data-status='passed'] strong {
-  color: light-dark(#176b2c, #7ddb93);
+.picture-button {
+  padding: 0.25rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
-.status[data-status]:not([data-status='accepted']),
-[data-status='failed'] strong {
-  color: light-dark(#a32020, #ff9d9d);
+figcaption {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+details {
+  border-bottom: 1px solid var(--border);
+}
+
+summary {
+  padding: 0.625rem 0;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+summary:hover {
+  color: var(--accent);
+}
+
+summary:active {
+  color: var(--muted);
+}
+
+details p {
+  padding-bottom: 0.75rem;
+}
+
+.prose .comments {
+  padding: 0;
+  list-style: none;
+}
+
+.comments li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.comment-form {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+}
+
+.comment-form textarea {
+  resize: vertical;
+}
+
+.note,
+.empty {
+  color: var(--muted);
+}
+
+/* Code */
+
+.code-bar {
+  justify-content: space-between;
+  padding-left: 0.5rem;
+}
+
+.file-tab {
+  align-content: center;
+  align-self: stretch;
+  padding: 0 0.75rem;
+  border-bottom: 2px solid var(--accent);
+  font: 600 0.8125rem var(--mono);
+}
+
+.monaco {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.monaco-host {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Monaco draws its own outline, the page background must stay visible. */
+.monaco-host .monaco-editor {
+  outline: none;
+}
+
+.monaco-host:focus-within {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.editor-hint {
+  padding: 0.25rem 1rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.text-editor {
+  flex: 1;
+  min-height: 0;
+  padding: 1rem;
+  border: 0;
+  border-radius: 0;
+  resize: none;
+}
+
+.skeleton {
+  flex: 1;
+  padding: 1rem;
+  color: var(--muted);
+}
+
+/* Results */
+
+.verdict {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+[data-status='passed'] {
+  --status: var(--ok);
+}
+
+[data-status='failed'] {
+  --status: var(--bad);
+}
+
+[data-status='skipped'] {
+  --status: var(--warn);
+}
+
+.verdict[data-status],
+.test-status svg,
+.test-status strong {
+  color: var(--status);
+}
+
+.diagnostics {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.test-results {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.test-results li {
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.test-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+.log {
+  padding: 0;
+  background: none;
+}
+
+.note + .log {
+  margin-top: 0.5rem;
+}
+
+/* One column */
+
+@media (max-width: 799.98px) {
+  :root {
+    --control: 2.5rem;
+  }
+
+  .app {
+    grid-template-rows: auto auto auto minmax(20rem, 1fr);
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .header {
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .switcher,
+  .actions {
+    width: 100%;
+    margin: 0;
+  }
+
+  .actions .primary {
+    flex: 1;
+  }
+
+  .demo-bar {
+    padding: 0.375rem 0.75rem;
+  }
+
+  .view-switch {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.25rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .view-switch [aria-pressed='true'] {
+    font-weight: 600;
+    border-color: var(--accent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .workspace,
+  .right {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+
+  /* Absolute, so a long panel scrolls inside and never stretches the page. */
+  .workspace {
+    position: relative;
+  }
+
+  .problem,
+  .right {
+    position: absolute;
+    inset: 0;
+  }
+
+  .divider,
+  .workspace:not([data-view='problem']) > .problem,
+  .workspace[data-view='problem'] > .right,
+  .workspace:not([data-view='code']) .code,
+  .workspace:not([data-view='tests']) .tests {
+    display: none;
+  }
+
+  /* 16px stops iOS from zooming in on focus. */
+  textarea,
+  select {
+    font-size: 1rem;
+  }
+
+  summary {
+    min-height: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition: none !important;
+  }
 }

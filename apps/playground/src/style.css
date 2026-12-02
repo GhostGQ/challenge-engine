@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 45rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+h2 {
+  margin-bottom: 0.25rem;
+  font-size: 1.1rem;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 1rem 0;
+  padding: 0.75rem;
+}
+
+textarea,
+pre {
+  font: 0.9rem/1.5 ui-monospace, monospace;
+}
+
+pre {
+  max-height: 15rem;
+  overflow: auto;
+  padding: 0.75rem;
+  border: 1px solid;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+button,
+select {
+  padding: 0.4rem 0.8rem;
+  font: inherit;
+}
+
+.notice {
+  padding: 0.5rem 0.75rem;
+  border: 1px dashed;
+}
+
+.status {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+[data-status='accepted'],
+[data-status='passed'] strong {
+  color: light-dark(#176b2c, #7ddb93);
+}
+
+.status[data-status]:not([data-status='accepted']),
+[data-status='failed'] strong {
+  color: light-dark(#a32020, #ff9d9d);
+}

@@ -7,7 +7,7 @@
 | `packages/protocol` | Формат сообщений между частями системы | Типы, лимиты и проверка данных через `valibot` |
 | `packages/core` | Ядро без интерфейса | Контракт runner, выбор runner по профилю, запуск с отменой и таймаутом |
 | `packages/react` | Интеграция с React | Передаёт номер версии |
-| `apps/playground` | Локальная страница для проверки | Показывает номер версии |
+| `apps/playground` | Локальная страница для проверки | Страница с тестовым runner: код не запускается, ответ задан сценарием |
 | `docs/` | Спецификации, карта, backlog | Заполнено |
 | `docs/adr/` | Важные решения | ADR-001 |
 | `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает |
@@ -17,7 +17,8 @@
 ## Связи
 
 ```text
-playground → react → core → protocol
+playground → core → protocol
+react → core → protocol
 ```
 
 ## Как собирается

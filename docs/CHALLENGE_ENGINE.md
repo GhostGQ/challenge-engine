@@ -135,8 +135,8 @@ interface ExecutionResult {
   incomplete: boolean; // проверка не дошла до конца
 }
 interface RunContext {
-  signal: AbortSignal;
-  onEvent(event: ExecutionEvent): void;
+  readonly signal: AbortSignal;
+  readonly onEvent: (event: ExecutionEvent) => void;
 }
 type ExecutionEvent =
   | { type: 'phase'; runId: string; phase: 'preparing' | 'compiling' | 'running' }
@@ -155,6 +155,14 @@ Registry выбирает адаптер по разрешённому execution
 `idle → preparing → compiling? → running → terminal → idle`. Терминальный результат неизменяем; ровно один на runId. Повторный запуск допускается после завершения очистки; в P0 одна активная попытка на workspace. Запрос содержит immutable snapshot; изменения во время запуска относятся к следующей попытке. Устаревшие события, ответы другого runId и дубли игнорируются. При уходе с экрана отменить запуск и очистить ресурсы. При ошибке init возвращать infrastructure_error; неправильный код не маскирует сбой окружения.
 
 Приоритет terminal: внешняя отмена/дедлайн фиксируются оркестратором при первом терминальном событии; compile error — до runtime; исключение пользовательского entry вне отдельного assertion — runtime_error; корректно завершённый harness с проваленными assertions — wrong_answer; недоступный harness — infrastructure_error. accepted только если все обязательные тесты выполнены и прошли, без compile/runtime errors. Пропущенные обязательные тесты не дают accepted. При timeout/отмене допускаются частичные результаты, явно помеченные `incomplete: true`. `accepted` и `wrong_answer` всегда имеют `incomplete: false`. durationMs — wall time по монотонным часам, не сравнительный рейтинг скорости.
+
+Правила запуска (ENG-004):
+
+- Итог задаёт первое событие: ответ runner, отмена, таймаут или ошибка. Остальные игнорируются.
+- Долгий старт runner — это `infrastructure_error`. `timeout` означает, что время вышло уже после начала запуска кода.
+- После нормального ответа runner остаётся для следующего запуска. После отмены, таймаута или сбоя он удаляется, следующий запуск создаёт новый.
+- Новый запуск возможен после очистки. Если очистка не закончилась за 5 секунд, о ней сообщает `onError`, и запуск снова разрешён.
+- Неверный запрос не запускается: `run` возвращает ошибку `RunRejectedError`.
 
 ## 6. Профили исполнения
 

@@ -1,6 +1,6 @@
 # Engine Roadmap — самостоятельная библиотека
 
-Дата: 2026-12-02. Статус: проект плана разработки для согласования; ни один этап реализации не завершён.
+Дата: 2026-12-02. Статус: проект плана разработки для согласования; ни один этап реализации не завершён целиком.
 Связанные документы: [CHALLENGE_ENGINE.md](CHALLENGE_ENGINE.md), [EXECUTION_SECURITY.md](EXECUTION_SECURITY.md).
 
 ## 1. Стратегия
@@ -24,7 +24,7 @@ Scope 1.0: готовый Workspace, compound components, headless React hook и
 
 ## 3. Milestones и backlog
 
-Статусы всех задач: TODO. Приоритет P0 — обязательный для соответствующего milestone, P1 — улучшение. Task IDs стабильны. Декомпозицию уточнять после spike; версии не обещают фиксированный срок.
+Текущие статусы: [BACKLOG.md](BACKLOG.md). Приоритет P0 — обязательный для соответствующего milestone, P1 — улучшение. Task IDs стабильны. Декомпозицию уточнять после spike; версии не обещают фиксированный срок.
 
 ### 0.1.0 — Foundation / Challenge Core
 
@@ -158,7 +158,7 @@ Generic fixture `example_js_once_001`, revision 1, профиль `js-function-v
 
 Trunk-based: main защищён, короткоживущие `feat/ENG-xxx-short-name`, `fix/ENG-xxx-short-name`, `docs/...`; PR/MR с проверками; релизы по версионированным тегам. Не создавать ветки или коммиты на этапе этой спецификации. Conventional Commits — предложенный формат, согласовать hook/CI. ADR для долгосрочных решений, не для каждой мелочи. AGENTS.md определяет правила агентов, границы пакетов и verification; PROJECT_MAP.md обновляется при существенном изменении структуры. Не начинать соседние задачи без причины. После задачи: описать изменения, тесты, реальные результаты, ограничения; обновить backlog только при выполнении критериев.
 
-Предложенные команды (будут проверены после scaffold): `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e`, `pnpm test:security`. Пока ни одна из них не проверена в будущем репозитории. CI на PR: lint/typecheck/unit/integration/build, package exports/pack smoke; E2E/security для затронутых профилей и полного release candidate. Не мержить при красных обязательных проверках. Release CI строит tarballs и sandbox artifact из защищённого тега, проверяет clean consumer и совместимость; publish private/public только по утверждённой политике. Не включать токены registry в sandbox assets.
+Команды: `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm test:e2e`, `pnpm test:security`. Первые пять проверены, список в [AGENTS.md](../AGENTS.md); `test:e2e` и `test:security` ещё не созданы. CI на PR: lint/typecheck/unit/integration/build, package exports/pack smoke; E2E/security для затронутых профилей и полного release candidate. Не мержить при красных обязательных проверках. Release CI строит tarballs и sandbox artifact из защищённого тега, проверяет clean consumer и совместимость; publish private/public только по утверждённой политике. Не включать токены registry в sandbox assets.
 
 ## 6. Definition of Done
 
@@ -202,4 +202,4 @@ DevGym подключается после стабильного engine gate ч
 3. Выполнить ENG-001–008 и SP-06, затем SP-01 и SP-05; не смешивать spike с production без review.
 4. Реализовать первый JS vertical slice и показать его в чистом внешнем приложении.
 
-Все задачи TODO. Реальные тесты, package names, browser matrix, registry, лицензия и точные версии зависимостей пока не утверждены.
+Текущие статусы задач: [BACKLOG.md](BACKLOG.md). Реальные тесты, package names, browser matrix, registry, лицензия и точные версии зависимостей пока не утверждены.

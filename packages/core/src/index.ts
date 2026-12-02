@@ -1,1 +1,3 @@
-export { PROTOCOL_VERSION } from '@challenge-engine/protocol';
+export * from '@challenge-engine/protocol';
+export * from './registry.js';
+export * from './runner.js';

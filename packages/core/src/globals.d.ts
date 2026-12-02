@@ -9,3 +9,4 @@ declare const AbortController: new () => { readonly signal: AbortSignal; abort()
 declare const performance: { now(): number };
 declare function setTimeout(callback: () => void, ms: number): number;
 declare function clearTimeout(id: number | undefined): void;
+declare const crypto: { getRandomValues<T extends Uint8Array>(array: T): T };

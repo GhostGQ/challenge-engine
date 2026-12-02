@@ -5,9 +5,9 @@
 | Путь | Что это | Состояние |
 |---|---|---|
 | `packages/protocol` | Формат сообщений между частями системы | Типы, лимиты и проверка данных через `valibot` |
-| `packages/core` | Ядро без интерфейса | Контракт runner, выбор runner по профилю, запуск с отменой и таймаутом |
+| `packages/core` | Ядро без интерфейса | Контракт runner, выбор runner по профилю, запуск с отменой и таймаутом, controller задачи (`createChallengeController`) |
 | `packages/test-utils` | Общий набор тестов, который должен пройти каждый runner | Проверки контракта и тесты на сломанные runner |
-| `packages/react` | Интеграция с React | Передаёт номер версии |
+| `packages/react` | Интеграция с React | `ChallengeProvider` и `useChallenge` поверх controller |
 | `apps/playground` | Локальная страница для проверки | Страница с тестовым runner: код не запускается, ответ задан сценарием |
 | `docs/` | Спецификации, карта, backlog | Заполнено |
 | `docs/adr/` | Важные решения | ADR-001 |
@@ -18,7 +18,8 @@
 ## Связи
 
 ```text
-playground → core → protocol
+playground → react → core → protocol
+playground → core
 playground (тесты) → test-utils → core
 react → core → protocol
 ```

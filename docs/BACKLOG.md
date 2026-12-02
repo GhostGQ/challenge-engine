@@ -14,7 +14,7 @@
 | ENG-004 | Состояния запуска, отмена, таймаут | DONE | [PR 2](https://github.com/GhostGQ/challenge-engine/pull/2), CI прошёл |
 | ENG-005 | Playground с демонстрационным runner | DONE | [PR 3](https://github.com/GhostGQ/challenge-engine/pull/3), CI прошёл |
 | ENG-006 | Общие тесты для runner | DONE | [PR 4](https://github.com/GhostGQ/challenge-engine/pull/4), CI прошёл |
-| ENG-007 | Controller и React Provider | REVIEW | Локально проверено, CI ещё не запускался |
+| ENG-007 | Controller и React Provider | DONE | [PR 5](https://github.com/GhostGQ/challenge-engine/pull/5), CI прошёл |
 | ENG-008 | Пробная установка пакетов | TODO | |
 | SP-06 | Установка в отдельный Vite-проект | TODO | Вместе с ENG-008 |
 

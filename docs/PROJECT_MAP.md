@@ -8,10 +8,11 @@
 | `packages/core` | Ядро без интерфейса | Контракт runner, выбор runner по профилю, запуск с отменой и таймаутом, controller задачи (`createChallengeController`) |
 | `packages/test-utils` | Общий набор тестов, который должен пройти каждый runner | Проверки контракта и тесты на сломанные runner |
 | `packages/react` | Интеграция с React | `ChallengeProvider` и `useChallenge` поверх controller |
-| `apps/playground` | Локальная страница для проверки | Страница с тестовым runner: код не запускается, ответ задан сценарием |
+| `apps/playground` | Демо страницы задачи | Описание, редактор Monaco и тесты. Код не запускается, ответ задан сценарием |
 | `docs/` | Спецификации, карта, backlog | Заполнено |
 | `docs/adr/` | Важные решения | ADR-001 |
 | `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает |
+| `.github/workflows/pages.yml` | Публикация playground на GitHub Pages | Только ручной запуск, ещё не запускался |
 | `AGENTS.md` | Правила работы | Заполнено |
 | `CLAUDE.md` | Подключает AGENTS.md в Claude Code | Одна строка |
 

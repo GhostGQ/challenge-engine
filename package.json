@@ -11,7 +11,8 @@
     "typecheck": "tsc -b && pnpm -r run typecheck",
     "lint": "tsc -b && eslint . --max-warnings 0",
     "test": "tsc -b && vitest run",
-    "dev": "tsc -b && pnpm --filter playground dev"
+    "dev": "tsc -b && pnpm --filter playground dev",
+    "preview": "pnpm build && pnpm --filter playground exec vite preview --open"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

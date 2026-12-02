@@ -81,6 +81,11 @@ type RunStatus = 'accepted' | 'wrong_answer' | 'compile_error'
 type Phase = 'compile' | 'runtime' | 'answer';
 type Trust = 'client_reported' | 'server_verified';
 interface SourceFile { path: string; content: string }
+interface PublicTestBundle {
+  id: string;
+  files: readonly SourceFile[]; // только публичные авторские тесты
+  requiredTestIds: readonly string[]; // минимум один
+}
 interface ExecutionRequest {
   protocolVersion: 1;
   runId: string;
@@ -89,7 +94,7 @@ interface ExecutionRequest {
   executionProfileId: string;
   executionProfileVersion: number;
   files: readonly SourceFile[];
-  publicTestBundleId: string; // ключ переданного публичного артефакта
+  tests: PublicTestBundle; // файлы публичных тестов идут вместе с запросом
 }
 interface TestResult {
   testId: string;
@@ -123,10 +128,11 @@ interface ExecutionResult {
   status: RunStatus;
   trust: Trust;
   durationMs: number;
-  tests: TestResult[];
-  diagnostics: Diagnostic[];
-  logs: ConsoleLog[];
-  truncated: boolean;
+  tests: readonly TestResult[];
+  diagnostics: readonly Diagnostic[];
+  logs: readonly ConsoleLog[];
+  truncated: boolean;  // часть вывода обрезана по лимиту
+  incomplete: boolean; // проверка не дошла до конца
 }
 interface RunContext {
   signal: AbortSignal;
@@ -148,7 +154,7 @@ Registry выбирает адаптер по разрешённому execution
 
 `idle → preparing → compiling? → running → terminal → idle`. Терминальный результат неизменяем; ровно один на runId. Повторный запуск допускается после завершения очистки; в P0 одна активная попытка на workspace. Запрос содержит immutable snapshot; изменения во время запуска относятся к следующей попытке. Устаревшие события, ответы другого runId и дубли игнорируются. При уходе с экрана отменить запуск и очистить ресурсы. При ошибке init возвращать infrastructure_error; неправильный код не маскирует сбой окружения.
 
-Приоритет terminal: внешняя отмена/дедлайн фиксируются оркестратором при первом терминальном событии; compile error — до runtime; исключение пользовательского entry вне отдельного assertion — runtime_error; корректно завершённый harness с проваленными assertions — wrong_answer; недоступный harness — infrastructure_error. accepted только если все обязательные тесты выполнены и прошли, без compile/runtime errors. Пропущенные обязательные тесты не дают accepted. При timeout/отмене допускаются частичные результаты, явно помеченные как неполные. durationMs — wall time по монотонным часам, не сравнительный рейтинг скорости.
+Приоритет terminal: внешняя отмена/дедлайн фиксируются оркестратором при первом терминальном событии; compile error — до runtime; исключение пользовательского entry вне отдельного assertion — runtime_error; корректно завершённый harness с проваленными assertions — wrong_answer; недоступный harness — infrastructure_error. accepted только если все обязательные тесты выполнены и прошли, без compile/runtime errors. Пропущенные обязательные тесты не дают accepted. При timeout/отмене допускаются частичные результаты, явно помеченные `incomplete: true`. `accepted` и `wrong_answer` всегда имеют `incomplete: false`. durationMs — wall time по монотонным часам, не сравнительный рейтинг скорости.
 
 ## 6. Профили исполнения
 
@@ -182,11 +188,6 @@ Preview и test execution независимы; тесты не использу
 API ниже — целевой проект, не работающий код. Имена уточняются после первого вертикального среза. Все уровни используют один controller, одну state machine и одинаковый runner contract; нельзя реализовывать отдельную логику проверки для готовой кнопки.
 
 ```ts
-interface PublicTestBundle {
-  id: string;
-  files: readonly SourceFile[]; // только публичные авторские тесты
-  requiredTestIds: readonly string[];
-}
 interface ChallengeDefinition {
   id: string;
   revision: number;
@@ -197,7 +198,7 @@ interface ChallengeDefinition {
 }
 ```
 
-Controller принимает immutable definition, snapshots редактируемых файлов, доверенную конфигурацию registry/transport. Все поля проверяются по профилю; тестовый bundle передаётся вместе с запросом или через зарегистрированный локальный resolver по ID, не произвольной ссылкой от пользователя. Required IDs проверяются, но локальная проверка не становится доверенной. Test code не editable. ID задачи/ревизия — opaque strings/number для корреляции, не сущности каталога.
+Controller принимает immutable definition, snapshots редактируемых файлов, доверенную конфигурацию registry/transport. Все поля проверяются по профилю; тестовый bundle передаётся файлами вместе с запросом, не ссылкой от пользователя. Required IDs проверяются, но локальная проверка не становится доверенной. Test code не editable. ID задачи/ревизия — opaque strings/number для корреляции, не сущности каталога.
 
 ### 7.1 Ready-to-use
 

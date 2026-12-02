@@ -60,6 +60,7 @@ Handshake согласует wire version, runtime release, поддержива
 |---|---:|---|
 | Размер редактируемых файлов суммарно | 100 KiB UTF-8 | Валидация до запуска и на receiver |
 | Число файлов | 20 | Allowlist путей, запрет traversal |
+| Файлы тестов в запросе | 100 KiB, до 20 файлов | Считаются отдельно от файлов пользователя |
 | JS runtime | 3 s | Внешний deadline, terminate worker |
 | TS compilation | 8 s | Отдельный compiler worker, terminate |
 | React compilation/bundle | 15 s | Отдельный контролируемый context |

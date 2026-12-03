@@ -17,8 +17,6 @@ npm install -D @challenge-engine/test-utils vitest # только если пи�
 - Для pnpm используйте `pnpm add` вместо `npm install`.
 - Пакеты только ESM.
 
-Если npm отвечает ошибкой 404, пакеты ещё не опубликованы. Установите их из архивов: [инструкция](docs/INTEGRATION.md#1-установка).
-
 ## Быстрый старт
 
 ### 1. Создайте runner

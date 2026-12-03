@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check everything, publish nothing
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # A real publication is possible only from main.
+    if: inputs.dry_run || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      # No dependency cache in a release build.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm smoke
+      - name: Dry run
+        if: inputs.dry_run
+        # Git checks would stop a dry run from another branch.
+        run: pnpm -r publish --dry-run --no-git-checks
+      - name: Publish
+        if: ${{ !inputs.dry_run && github.ref == 'refs/heads/main' }}
+        run: pnpm -r publish

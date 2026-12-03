@@ -1,14 +1,46 @@
 {
   "name": "@challenge-engine/test-utils",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Shared Vitest contract tests for Challenge Engine runners.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GhostGQ/challenge-engine.git",
+    "directory": "packages/test-utils"
+  },
+  "homepage": "https://github.com/GhostGQ/challenge-engine#readme",
+  "bugs": {
+    "url": "https://github.com/GhostGQ/challenge-engine/issues"
+  },
+  "keywords": [
+    "challenge-engine",
+    "coding-challenge",
+    "vitest",
+    "testing"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
-  "files": ["dist"],
-  "dependencies": { "@challenge-engine/core": "workspace:*" },
-  "peerDependencies": { "vitest": "^5.1.2" },
-  "devDependencies": { "vitest": "^5.1.2" }
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "@challenge-engine/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
 }

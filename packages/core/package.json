@@ -1,12 +1,39 @@
 {
   "name": "@challenge-engine/core",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Headless controller for coding challenges: runs, cancellation, time limits. Does not include a runner that executes code yet.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GhostGQ/challenge-engine.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/GhostGQ/challenge-engine#readme",
+  "bugs": {
+    "url": "https://github.com/GhostGQ/challenge-engine/issues"
+  },
+  "keywords": [
+    "challenge-engine",
+    "coding-challenge",
+    "headless"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
   },
-  "files": ["dist"],
-  "dependencies": { "@challenge-engine/protocol": "workspace:*" }
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "dependencies": {
+    "@challenge-engine/protocol": "workspace:*"
+  }
 }

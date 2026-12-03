@@ -6,66 +6,88 @@ Challenge Engine помогает встроить упражнение по п�
 
 **Главное ограничение: проверить настоящий код пока нельзя.** Для этого нужен runner, то есть часть, которая запускает код и проверяет ответ. Готового runner ещё нет. Он запланирован на версию 0.2.0.
 
-## Что уже есть
-
-| Возможность | Состояние |
-|---|---|
-| Управление запуском: старт, отмена, лимит времени | Работает |
-| Хранение кода на экране и сброс к началу | Работает |
-| Проверка формата запроса и ответа | Работает |
-| React: `ChallengeProvider` и `useChallenge` | Работает |
-| Использование без React | Работает |
-| Общие тесты для своего runner | Работают |
-| Демо с редактором Monaco | Работает, но код не выполняет |
-| Запуск кода на JavaScript, TypeScript, React | Нет |
-| Готовые компоненты: экран, кнопки, редактор, стили | Нет |
-| Проверка на сервере | Нет |
-| Пакеты в npm | Готовы к публикации, но ещё не опубликованы. Есть [временный способ установки](docs/INTEGRATION.md#1-установка) |
-
-Раздел 7 в [CHALLENGE_ENGINE.md](docs/CHALLENGE_ENGINE.md) показывает готовые компоненты. Это план на будущее: в коде их нет.
-
-## Посмотреть демо
-
-[Открыть демо в браузере](https://ghostgq.github.io/challenge-engine/).
-
-Чтобы запустить его у себя, нужны Node версии из файла `.nvmrc` и pnpm версии из `package.json`. Команды запускайте в корне репозитория:
+## Установка
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm dev
+npm install @challenge-engine/core @challenge-engine/react
+npm install -D @challenge-engine/test-utils vitest # только если пишете свой runner
 ```
 
-`pnpm dev` запускает демо для разработки и печатает его адрес. `pnpm preview` собирает готовую страницу и сам открывает её в браузере.
+- Нужен React 19.
+- Для pnpm используйте `pnpm add` вместо `npm install`.
+- Пакеты только ESM.
 
-Результат запуска в демо выбирают в списке. Код при этом не выполняется.
+Если npm отвечает ошибкой 404, пакеты ещё не опубликованы. Установите их из архивов: [инструкция](docs/INTEGRATION.md#1-установка).
 
-## Минимальный пример на React
+## Быстрый старт
 
-Сначала [установите пакеты](docs/INTEGRATION.md#1-установка).
-Затем создайте файл `src/answer-runner.ts`: [его полный код здесь](docs/INTEGRATION.md#7-свой-runner). Это маленький runner, который сравнивает текст и ничего не выполняет.
+### 1. Создайте runner
 
-```tsx
-// src/App.tsx
+Runner — часть, которая проверяет ответ ученика. Этот учебный runner только сравнивает текст и ничего не выполняет.
+
+```ts
+// src/text-runner.ts
+import type { ChallengeRunner } from '@challenge-engine/core';
+
+export const textProfile = { id: 'text-answer', version: 1 };
+
+export function createTextRunner(): ChallengeRunner {
+  return {
+    initialize: async () => {},
+    dispose: async () => {},
+    run: async ({ files, tests, ...request }) => {
+      const passed = files[0]?.content.trim() === tests.files[0]?.content;
+      return {
+        ...request,
+        status: passed ? 'accepted' : 'wrong_answer',
+        trust: 'client_reported',
+        durationMs: 0,
+        tests: [{ testId: 't1', title: 'Ответ верный', phase: 'answer', status: passed ? 'passed' : 'failed' }],
+        diagnostics: [],
+        logs: [],
+        truncated: false,
+        incomplete: false,
+      };
+    },
+  };
+}
+```
+
+### 2. Опишите задачу
+
+Профиль — название и версия способа проверки. Registry — список, который по профилю находит нужный runner. Создайте его один раз, вне компонентов.
+
+```ts
+// src/challenge.ts
 import { createRunnerRegistry, type ChallengeDefinition } from '@challenge-engine/core';
-import { ChallengeProvider, useChallenge } from '@challenge-engine/react';
-import { answerLimits, answerProfile, createAnswerRunner } from './answer-runner.ts';
+import { createTextRunner, textProfile } from './text-runner.ts';
 
-const registry = createRunnerRegistry([
-  { profile: answerProfile, limits: answerLimits, createRunner: () => createAnswerRunner() },
+export const registry = createRunnerRegistry([
+  { profile: textProfile, limits: { initMs: 1000, totalMs: 2000 }, createRunner: createTextRunner },
 ]);
 
-const challenge: ChallengeDefinition = {
+export const challenge: ChallengeDefinition = {
   id: 'sum',
   revision: 1,
-  profile: answerProfile,
+  profile: textProfile,
   starterFiles: [{ path: 'answer.txt', content: '' }],
   editablePaths: ['answer.txt'],
   tests: {
     id: 'sum-tests',
     files: [{ path: 'answer.txt', content: '4' }],
-    requiredTestIds: ['answer.txt'],
+    requiredTestIds: ['t1'],
   },
 };
+```
+
+### 3. Подключите экран
+
+Экран показывает поле, кнопку и результат.
+
+```tsx
+// src/App.tsx
+import { ChallengeProvider, useChallenge } from '@challenge-engine/react';
+import { challenge, registry } from './challenge.ts';
 
 function Screen() {
   const { files, updateFile, run, phase, result, startError } = useChallenge();
@@ -95,7 +117,42 @@ export default function App() {
 }
 ```
 
-Введите `4` и нажмите кнопку. Появится `accepted`, то есть «принято».
+Введите `4` и нажмите «Проверить». Появится `accepted`, то есть «принято».
+
+Чтобы проверять настоящий код ученика, напишите свой runner. См. [раздел о своём runner](docs/INTEGRATION.md#7-свой-runner) и [правила безопасности](docs/EXECUTION_SECURITY.md).
+
+## Что уже есть
+
+| Возможность | Состояние |
+|---|---|
+| Управление запуском: старт, отмена, лимит времени | Работает |
+| Хранение кода на экране и сброс к началу | Работает |
+| Проверка формата запроса и ответа | Работает |
+| React: `ChallengeProvider` и `useChallenge` | Работает |
+| Использование без React | Работает |
+| Общие тесты для своего runner | Работают |
+| Демо с редактором Monaco | Работает, но код не выполняет |
+| Запуск кода на JavaScript, TypeScript, React | Нет |
+| Готовые компоненты: экран, кнопки, редактор, стили | Нет |
+| Проверка на сервере | Нет |
+| Пакеты в npm | Версия 0.1.0, [как поставить](#установка) |
+
+Раздел 7 в [CHALLENGE_ENGINE.md](docs/CHALLENGE_ENGINE.md) показывает готовые компоненты. Это план на будущее: в коде их нет.
+
+## Посмотреть демо
+
+[Открыть демо в браузере](https://ghostgq.github.io/challenge-engine/).
+
+Чтобы запустить его у себя, нужны Node версии из файла `.nvmrc` и pnpm версии из `package.json`. Команды запускайте в корне репозитория:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+`pnpm dev` запускает демо для разработки и печатает его адрес. `pnpm preview` собирает готовую страницу и сам открывает её в браузере.
+
+Результат запуска в демо выбирают в списке. Код при этом не выполняется.
 
 ## Пакеты
 

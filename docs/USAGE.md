@@ -168,7 +168,7 @@ export const challenge: ChallengeDefinition = {
 
 ## Использование с React
 
-Нужен React 19. Оберните экран в `ChallengeProvider`. Внутри него вызывайте `useChallenge()`. [Полный пример](../README.md#минимальный-пример-на-react).
+Нужен React 19. Оберните экран в `ChallengeProvider`. Внутри него вызывайте `useChallenge()`. [Полный пример](../README.md#быстрый-старт).
 
 ### Что принимает ChallengeProvider
 

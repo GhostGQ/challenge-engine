@@ -13,9 +13,13 @@
 | `docs/USAGE.md` | Как пользоваться библиотекой | Заполнено |
 | `docs/INTEGRATION.md` | Как встроить в другой проект | Заполнено |
 | `docs/` | Спецификации, карта, backlog | Заполнено |
-| `docs/adr/` | Важные решения | ADR-001 |
+| `docs/adr/` | Важные решения | ADR-001, ADR-006 (предложено) |
 | `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает |
-| `.github/workflows/pages.yml` | Публикация playground на GitHub Pages | Только ручной запуск, ещё не запускался |
+| `.github/workflows/pages.yml` | Публикация playground на GitHub Pages | Только ручной запуск, [страница открыта](https://ghostgq.github.io/challenge-engine/) |
+| `.github/workflows/release.yml` | Публикация пакетов в npm | Только ручной запуск, ещё не запускался |
+| `scripts/smoke.mjs` | Проверка архивов в новом проекте | Запускается через `pnpm smoke` |
+| `docs/RELEASE.md` | Как выпустить пакеты | Заполнено |
+| `CHANGELOG.md`, `LICENSE` | Изменения и лицензия MIT | Версия 0.1.0 ещё не опубликована |
 | `AGENTS.md` | Правила работы | Заполнено |
 | `CLAUDE.md` | Подключает AGENTS.md в Claude Code | Одна строка |
 

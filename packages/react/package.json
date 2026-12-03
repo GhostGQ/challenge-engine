@@ -1,7 +1,23 @@
 {
   "name": "@challenge-engine/react",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "React provider and hook for Challenge Engine. Does not include UI components or a runner that executes code yet.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GhostGQ/challenge-engine.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/GhostGQ/challenge-engine#readme",
+  "bugs": {
+    "url": "https://github.com/GhostGQ/challenge-engine/issues"
+  },
+  "keywords": [
+    "challenge-engine",
+    "coding-challenge",
+    "react",
+    "headless"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -11,8 +27,13 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/.tsbuildinfo"
   ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "dependencies": {
     "@challenge-engine/core": "workspace:*"
   },

@@ -12,7 +12,9 @@
     "lint": "tsc -b && eslint . --max-warnings 0",
     "test": "tsc -b && vitest run",
     "dev": "tsc -b && pnpm --filter playground dev",
-    "preview": "pnpm build && pnpm --filter playground exec vite preview --open"
+    "preview": "pnpm build && pnpm --filter playground exec vite preview --open",
+    "smoke": "node scripts/smoke.mjs",
+    "release": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm smoke && pnpm -r publish"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

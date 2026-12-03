@@ -20,9 +20,20 @@
 
 ## 1. Установка
 
-Пакетов нет в npm. Пока можно собрать из них архивы `.tgz` и поставить из файлов. **Это временный способ до публикации.**
+### После первой публикации в npm
 
-Репозиторий закрытый. Не выкладывайте архивы в открытый доступ.
+**Сейчас эти команды не работают: пакеты ещё не опубликованы.** Когда публикация пройдёт, хватит их:
+
+```sh
+npm install @challenge-engine/core @challenge-engine/react
+npm install -D @challenge-engine/test-utils vitest
+```
+
+Вторая команда нужна, только если пишете runner. Для pnpm замените `npm install` на `pnpm add`.
+
+### Сейчас: установка из архивов
+
+Пока соберите из пакетов архивы `.tgz` и поставьте из файлов. Это временный способ до публикации.
 
 ### Собрать архивы
 
@@ -44,15 +55,15 @@ pnpm --filter @challenge-engine/test-utils pack --pack-destination /path/to/app/
 
 ```yaml
 overrides:
-  '@challenge-engine/protocol': file:./vendor/challenge-engine-protocol-0.0.0.tgz
-  '@challenge-engine/core': file:./vendor/challenge-engine-core-0.0.0.tgz
+  '@challenge-engine/protocol': file:./vendor/challenge-engine-protocol-0.1.0.tgz
+  '@challenge-engine/core': file:./vendor/challenge-engine-core-0.1.0.tgz
 ```
 
 Затем выполните в своём проекте:
 
 ```sh
-pnpm add ./vendor/challenge-engine-core-0.0.0.tgz ./vendor/challenge-engine-react-0.0.0.tgz
-pnpm add -D vitest ./vendor/challenge-engine-test-utils-0.0.0.tgz
+pnpm add ./vendor/challenge-engine-core-0.1.0.tgz ./vendor/challenge-engine-react-0.1.0.tgz
+pnpm add -D vitest ./vendor/challenge-engine-test-utils-0.1.0.tgz
 ```
 
 Вторая команда нужна, только если пишете runner. Требуется Vitest `^5.1.2`.
@@ -62,13 +73,13 @@ pnpm add -D vitest ./vendor/challenge-engine-test-utils-0.0.0.tgz
 Здесь подсказка не нужна. Перечислите архивы в одной команде:
 
 ```sh
-npm install ./vendor/challenge-engine-protocol-0.0.0.tgz ./vendor/challenge-engine-core-0.0.0.tgz ./vendor/challenge-engine-react-0.0.0.tgz
-npm install -D vitest ./vendor/challenge-engine-test-utils-0.0.0.tgz
+npm install ./vendor/challenge-engine-protocol-0.1.0.tgz ./vendor/challenge-engine-core-0.1.0.tgz ./vendor/challenge-engine-react-0.1.0.tgz
+npm install -D vitest ./vendor/challenge-engine-test-utils-0.1.0.tgz
 ```
 
 ### Обновить пакеты
 
-Версия всегда `0.0.0`, поэтому имена архивов не меняются. Соберите архивы заново в ту же папку `vendor`. Затем:
+Пока версия не изменилась, имена архивов те же. Соберите архивы заново в ту же папку `vendor`. Затем:
 
 - pnpm: выполните `pnpm install`;
 - npm: повторите обе команды установки выше. Одного `npm install` мало: он оставит старый код.
@@ -77,7 +88,7 @@ npm install -D vitest ./vendor/challenge-engine-test-utils-0.0.0.tgz
 
 Проверено вручную: macOS, Node 26.0.0, pnpm 10.33.2, npm 11.12.1, Vite 8.4.1, React 19.3.1, TypeScript 7.0.2, Vitest 5.1.2. Проект создан шаблоном Vite `react-ts`. Примеры из документов прошли проверку типов, сборку и тесты.
 
-Не проверено: Yarn, Bun, Windows, Linux, монорепозиторий, React старше 19.3.1. Официальная приёмка установки ещё не проведена: это отдельные задачи ENG-008 и SP-06 в [BACKLOG.md](BACKLOG.md).
+Не проверено: Yarn, Bun, Windows, Linux, монорепозиторий, React старше 19.3.1. Автоматическую проверку архивов запускает `pnpm smoke`. Статус приёмки: задачи ENG-008 и SP-06 в [BACKLOG.md](BACKLOG.md).
 
 ## 2. Задача и registry
 
@@ -606,7 +617,7 @@ export default function NextChallenge() {
 
 | Что видно | Причина | Решение |
 |---|---|---|
-| `ERR_PNPM_FETCH_404` для `@challenge-engine/core` или `protocol` | Нет `overrides` | [Добавить их](#поставить-через-pnpm) |
+| `ERR_PNPM_FETCH_404` для `@challenge-engine/core` или `protocol` | Пакеты ещё не опубликованы, и нет `overrides` | [Добавить их](#поставить-через-pnpm) |
 | `createContext is not a function` в Next.js | Пакет импортирован в серверный компонент | [Добавить `'use client'`](#8-nextjs-и-рендеринг-на-сервере) |
 | После обновления архивов работает старый код | Версия не изменилась, npm оставил прежнюю копию | [Повторить установку](#обновить-пакеты) |
 | `run()` вернул `null`, `startError` пустой | Прошлый запуск не закончен или controller остановлен | Ждать `idle`, вызвать `resume()` |

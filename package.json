@@ -11,6 +11,7 @@
     "typecheck": "tsc -b && pnpm -r run typecheck",
     "lint": "tsc -b && eslint . --max-warnings 0",
     "test": "tsc -b && vitest run",
+    "test:e2e": "tsc -b && pnpm --filter sandbox test:e2e",
     "dev": "tsc -b && pnpm --filter playground dev",
     "preview": "pnpm build && pnpm --filter playground exec vite preview --open",
     "smoke": "node scripts/smoke.mjs",

@@ -12,6 +12,7 @@
     { "path": "packages/protocol" },
     { "path": "packages/core" },
     { "path": "packages/test-utils" },
-    { "path": "packages/react" }
+    { "path": "packages/react" },
+    { "path": "packages/runner-js" }
   ]
 }

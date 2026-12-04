@@ -77,7 +77,12 @@ export function createChallengeController(options: ChallengeControllerOptions): 
   ) {
     throw new Error('editablePaths must be non-empty, unique and present in starterFiles');
   }
-  const bundle = { id: tests.id, files: copyFiles(tests.files), requiredTestIds: [...tests.requiredTestIds] };
+  const bundle = {
+    id: tests.id,
+    files: copyFiles(tests.files),
+    requiredTestIds: [...tests.requiredTestIds],
+    ...(tests.optionalTestIds ? { optionalTestIds: [...tests.optionalTestIds] } : {}),
+  };
   const profileRef = { id: profile.id, version: profile.version };
 
   const draft = new Map<string, string>();

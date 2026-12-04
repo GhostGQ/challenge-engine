@@ -1,0 +1,27 @@
+{
+  "name": "@challenge-engine/runner-js",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser runner for JavaScript challenges: runs code in a sandboxed cross-site iframe. Not published before 0.2.0.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GhostGQ/challenge-engine.git",
+    "directory": "packages/runner-js"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "dependencies": {
+    "@challenge-engine/core": "workspace:*"
+  }
+}

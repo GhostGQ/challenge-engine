@@ -24,6 +24,7 @@
 |---|---|---|---|
 | SP-01 | Изолированный JS worker | DONE | Стенд `spikes/sp-01-js-worker`, [ADR-002](adr/002-js-sandbox.md) принят. Chromium: принять, Firefox и Safari: отложить |
 | SP-05 | Monaco и модели файлов | DONE | Стенд `spikes/sp-05-monaco`, [ADR-008](adr/008-editor-monaco.md) принят: Monaco с правилами адаптера |
+| ENG-010 | Sandbox, CSP и канал связи | REVIEW | Пакет `runner-js` и `apps/sandbox`. Код ещё не выполняется: ответ `infrastructure_error` до ENG-011 |
 
 ## Решённые вопросы
 

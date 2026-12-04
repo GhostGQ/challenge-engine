@@ -4,17 +4,19 @@
 
 | Путь | Что это | Состояние |
 |---|---|---|
-| `packages/protocol` | Формат сообщений между частями системы | Типы, лимиты и проверка данных через `valibot` |
+| `packages/protocol` | Формат сообщений между частями системы | Типы, лимиты и проверка данных через `valibot`. Сообщения канала host ↔ sandbox (`wire.ts`) |
 | `packages/core` | Ядро без интерфейса | Контракт runner, выбор runner по профилю, запуск с отменой и таймаутом, controller задачи (`createChallengeController`) |
 | `packages/test-utils` | Общий набор тестов, который должен пройти каждый runner | Проверки контракта и тесты на сломанные runner |
 | `packages/react` | Интеграция с React | `ChallengeProvider` и `useChallenge` поверх controller |
+| `packages/runner-js` | Runner для JavaScript: iframe sandbox, рукопожатие, канал | Закрытый пакет, не публикуется до 0.2.0. Код ученика пока не выполняет, [README](../packages/runner-js/README.md) |
+| `apps/sandbox` | Отдельный сайт sandbox: `bootstrap`, заголовки, сервер для разработки, тесты Playwright | Отвечает `infrastructure_error`, пока нет harness. [README](../apps/sandbox/README.md), `pnpm test:e2e` |
 | `apps/playground` | Демо страницы задачи | Описание, редактор Monaco и тесты. Код не запускается, ответ задан сценарием |
 | `README.md` | Что это, состояние, быстрый старт | Заполнено |
 | `docs/USAGE.md` | Как пользоваться библиотекой | Заполнено |
 | `docs/INTEGRATION.md` | Как встроить в другой проект | Заполнено |
 | `docs/` | Спецификации, карта, backlog | Заполнено |
 | `docs/adr/` | Важные решения | ADR-001, ADR-002, ADR-006, ADR-008 приняты |
-| `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает |
+| `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает. Тесты e2e идут в Chromium и Firefox |
 | `.github/workflows/pages.yml` | Публикация playground на GitHub Pages | Только ручной запуск, [страница открыта](https://ghostgq.github.io/challenge-engine/) |
 | `.github/workflows/release.yml` | Публикация пакетов в npm | Только ручной запуск, ещё не запускался |
 | `spikes/sp-01-js-worker` | Эксперимент SP-01: запуск чужого JS в изолированном worker | Стенд и тесты Playwright, `pnpm spike:sp01`. Не в CI, не в пакетах |
@@ -32,6 +34,9 @@ playground → react → core → protocol
 playground → core
 playground (тесты) → test-utils → core
 react → core → protocol
+runner-js → core
+sandbox → protocol
+sandbox (тесты e2e) → runner-js, core
 ```
 
 ## Как собирается
@@ -41,3 +46,4 @@ react → core → protocol
 - Поэтому команды `lint`, `test`, `typecheck`, `build` и `dev` сначала запускают `tsc -b`.
 - Тесты лежат в `packages/*/test` и в `dist/` не попадают. Их типы проверяет `tsconfig.check.json`.
 - Новый пакет нужно добавить в `references` файла `tsconfig.check.json`.
+- `apps/sandbox` собирается через Vite в один скрипт `dist/bootstrap.js`. Тесты e2e собирают свою копию в `apps/sandbox/e2e/dist`.

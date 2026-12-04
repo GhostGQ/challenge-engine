@@ -1,6 +1,6 @@
 {
   "name": "@challenge-engine/core",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Headless controller for coding challenges: runs, cancellation, time limits. Does not include a runner that executes code yet.",
   "license": "MIT",
   "repository": {

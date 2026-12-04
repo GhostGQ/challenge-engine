@@ -169,7 +169,7 @@ export const challenge: ChallengeDefinition = {
 
 ## Профиль JavaScript
 
-Runner для JavaScript (`@challenge-engine/runner-js`, профиль `js-function`, версия 1) выйдет в npm с 0.2.0. Ему нужен ваш sandbox на отдельном сайте: как его собрать, развернуть и проверить, написано в [DEPLOY_SANDBOX.md](DEPLOY_SANDBOX.md). Включайте профиль для пользователей только после `check` и `pnpm test:deployed`. Вот как для него пишут задачу.
+Runner для JavaScript (`@challenge-engine/runner-js`, профиль `js-function`, версия 1) есть в npm с 0.2.0. Ему нужен ваш sandbox на отдельном сайте: как его собрать, развернуть и проверить, написано в [DEPLOY_SANDBOX.md](DEPLOY_SANDBOX.md). Включайте профиль для пользователей только после `check` и `pnpm test:deployed`. Вот как для него пишут задачу.
 
 - Код ученика лежит в файле `solution.js`. Это ES-модуль, тесты получают его экспорты.
 - Каждый файл тестов — ES-модуль. Его экспорт по умолчанию регистрирует тесты.

@@ -1,6 +1,6 @@
 {
   "name": "@challenge-engine/sandbox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "The sandbox site for @challenge-engine/runner-js: a prebuilt bootstrap and a CLI that makes a versioned, header-checked deployment folder.",
   "license": "MIT",
   "repository": {

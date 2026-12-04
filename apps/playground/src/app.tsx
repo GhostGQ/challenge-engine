@@ -186,7 +186,7 @@ export function App({ Editor, problem, onProblem }: AppProps) {
               </button>
             </div>
             <Editor
-              key={solutionPath}
+              key={problem.id}
               path={solutionPath}
               value={content(solutionPath)}
               onChange={(value) => challenge.updateFile(solutionPath, value)}

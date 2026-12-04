@@ -64,7 +64,7 @@ afterEach(async () => {
 });
 
 test('problem data is consistent', () => {
-  for (const key of ['id', 'solutionPath', 'title'] as const) {
+  for (const key of ['id', 'title'] as const) {
     expect(new Set(problems.map((item) => item[key])).size).toBe(problems.length);
   }
   for (const { challenge, tests, starterCode, examples, hints, comments } of problems) {
@@ -96,9 +96,10 @@ test('every problem keeps its own draft and scenario, an old result disappears',
   await finish();
   expect(status()).toContain('Неверный ответ');
 
+  // Both problems edit `solution.js`: the drafts still stay apart.
   await choose(1);
   expect([code(), scenario()]).toEqual([problems[1]!.starterCode, 'accepted']);
-  expect(document.title).toBe('Функция groupBy — Challenge Engine');
+  expect(document.title).toBe('Функция once — Challenge Engine');
   expect(status()).toBe('Готово к запуску');
   expect(get('.test-results')).toBeNull();
   expect(get('.tests [aria-selected=true]').textContent).toBe('Тесты');

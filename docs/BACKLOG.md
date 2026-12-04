@@ -28,7 +28,8 @@
 | ENG-011 | Worker и harness | DONE | [PR 13](https://github.com/GhostGQ/challenge-engine/pull/13), CI прошёл. Формат тестов: [ADR-009](adr/009-js-test-format.md) принят |
 | ENG-012 | Проверки и «ожидалось / получено» | DONE | [PR 14](https://github.com/GhostGQ/challenge-engine/pull/14), CI прошёл |
 | ENG-013 | Логи, ошибки и срок | DONE | [PR 15](https://github.com/GhostGQ/challenge-engine/pull/15), CI прошёл |
-| ENG-014 | Редактор Monaco, снимок, запуск, отмена, сброс | REVIEW | Пакет `editor-monaco` по ADR-008. В `pnpm dev` задача на JS идёт через настоящий runner, e2e playground в Chromium, Firefox, WebKit |
+| ENG-014 | Редактор Monaco, снимок, запуск, отмена, сброс | DONE | [PR 16](https://github.com/GhostGQ/challenge-engine/pull/16), CI прошёл |
+| ENG-015 | Задачи на JS и e2e | REVIEW | `sum`, `once`, `debounce`, `promiseAll` в playground. E2E: accepted, wrong_answer, runtime_error, compile_error, срок и повторный запуск |
 
 ## Решённые вопросы
 

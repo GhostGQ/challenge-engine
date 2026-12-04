@@ -2,6 +2,7 @@ import type { ChallengeDefinition } from '@challenge-engine/core';
 import { jsFunctionProfile } from '@challenge-engine/runner-js';
 import type { ReactNode } from 'react';
 import { demoProfile, scenarios, type Scenario } from './demo-runner';
+import { jsProblems } from './js-problems';
 import { sandboxUrl } from './sandbox';
 
 /** Hidden file with the demo answer. It goes first, so its marker always wins. */
@@ -16,9 +17,9 @@ export interface Comment {
   readonly text: string;
 }
 
-interface ProblemContent {
+export interface ProblemContent {
   readonly id: string;
-  /** Unique: drafts are stored by this path. */
+  /** The JS runner always wants `solution.js`, so several problems share it. */
   readonly solutionPath: string;
   readonly starterCode: string;
   readonly language: string;
@@ -45,114 +46,7 @@ export interface Problem extends ProblemContent {
 }
 
 const contents: readonly ProblemContent[] = [
-  {
-    id: 'example_js_once_001',
-    solutionPath: 'solution.js',
-    starterCode: `export function once(fn) {
-  // Напишите решение здесь
-  return fn;
-}
-`,
-    language: 'JavaScript',
-    title: 'Функция once',
-    difficulty: 'Лёгкая',
-    tags: ['Замыкания', 'Функции'],
-    description: (
-      <>
-        <p>
-          Напишите функцию <code>once(fn)</code>. Она принимает функцию <code>fn</code> и возвращает новую
-          функцию.
-        </p>
-        <p>
-          Первый вызов новой функции запускает <code>fn</code>. Все следующие вызовы возвращают тот же ответ и{' '}
-          <code>fn</code> больше не запускают.
-        </p>
-        <p>
-          Аргументы и <code>this</code> первого вызова должны попасть в <code>fn</code>.
-        </p>
-      </>
-    ),
-    examples: [
-      {
-        code: 'const add = once((a, b) => a + b);\n\nadd(2, 3);   // 5\nadd(10, 20); // 5',
-        note: 'Второй вызов не считает сумму заново, а возвращает первый ответ.',
-      },
-      {
-        code: 'let count = 0;\nconst start = once(() => {\n  count += 1;\n  return count;\n});\n\nstart(); // 1\nstart(); // 1',
-        note: 'Функция сработала один раз, поэтому счётчик не растёт.',
-      },
-    ],
-    limits: [
-      <>
-        <code>fn</code> всегда функция и не выбрасывает ошибок.
-      </>,
-      <>
-        <code>fn</code> может вернуть любое значение, в том числе <code>undefined</code>.
-      </>,
-      <>
-        У каждой функции из <code>once</code> своя память: они не влияют друг на друга.
-      </>,
-    ],
-    hints: [
-      'Новая функция должна что-то помнить между вызовами. Переменные для этого можно создать внутри once.',
-      'Храните два значения: был ли уже вызов и какой ответ получился. Одного ответа мало, ведь он может быть undefined.',
-      'Верните обычную функцию, а не стрелочную: у неё есть свой this. Вызвать исходную функцию поможет fn.apply(this, args).',
-    ],
-    comments: [
-      {
-        author: 'тихий_код',
-        text: 'Сначала я проверял, что ответ не равен undefined. Это не работает, если функция ничего не возвращает.',
-      },
-      { author: 'north_fox', text: 'Хорошая задача, чтобы понять замыкания. Хватило двух переменных.' },
-      { author: 'лесная_тропа', text: 'Долго искал ошибку, а дело было в стрелочной функции: она теряла this.' },
-    ],
-    tests: [
-      {
-        id: 't1',
-        title: 'Возвращает результат первого вызова',
-        input: 'const double = once((x) => x * 2);\n\n[double(5), double(100)];',
-        expected: '[10, 10]',
-      },
-      {
-        id: 't2',
-        title: 'Передаёт аргументы и this',
-        input:
-          "const user = {\n  name: 'Аня',\n  greet: once(function (word) {\n    return word + ', ' + this.name;\n  }),\n};\n\nuser.greet('Привет');",
-        expected: "'Привет, Аня'",
-      },
-      {
-        id: 't3',
-        title: 'Вызывает fn один раз',
-        input: 'let calls = 0;\nconst run = once(() => {\n  calls += 1;\n});\n\nrun();\nrun();\ncalls;',
-        expected: '1',
-      },
-    ],
-    testFile: `export default ({ test, expect }) => {
-  test('t1', 'Возвращает результат первого вызова', ({ solution }) => {
-    const double = solution.once((x) => x * 2);
-    expect([double(5), double(100)]).toEqual([10, 10]);
-  });
-  test('t2', 'Передаёт аргументы и this', ({ solution }) => {
-    const user = {
-      name: 'Аня',
-      greet: solution.once(function (word) {
-        return word + ', ' + this.name;
-      }),
-    };
-    expect(user.greet('Привет')).toBe('Привет, Аня');
-  });
-  test('t3', 'Вызывает fn один раз', ({ solution }) => {
-    let calls = 0;
-    const run = solution.once(() => {
-      calls += 1;
-    });
-    run();
-    run();
-    expect(calls).toBe(1);
-  });
-};
-`,
-  },
+  ...jsProblems,
   {
     id: 'example_ts_group_by_001',
     solutionPath: 'solution.ts',

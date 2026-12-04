@@ -15,10 +15,12 @@ export function Playground({ registry, Editor }: PlaygroundProps) {
   const [problem, setProblem] = useState(problems[0]!);
   const [drafts, setDrafts] = useState<Readonly<Record<string, readonly SourceFile[]>>>({});
 
-  // The key comes from the files, so a late change can never land in another problem.
+  // JS problems share `solution.js`, so the key is the problem on screen. The editor is keyed by
+  // the problem too: the old one leaves the page in the same commit and sends nothing late.
   function save(files: readonly SourceFile[]) {
-    const owner = problems.find((item) => files.some((file) => file.path === item.solutionPath));
-    if (owner) setDrafts((all) => ({ ...all, [owner.id]: files }));
+    if (files.some((file) => file.path === problem.solutionPath)) {
+      setDrafts((all) => ({ ...all, [problem.id]: files }));
+    }
   }
 
   return (

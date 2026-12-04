@@ -167,6 +167,30 @@ export const challenge: ChallengeDefinition = {
 
 Логи во время запуска библиотека обрезает сама. Итоговые логи присылает runner, и он обязан уложиться в лимит. Иначе весь ответ будет отклонён с кодом `invalid_result`.
 
+## Профиль JavaScript
+
+Runner для JavaScript (`@challenge-engine/runner-js`, профиль `js-function`, версия 1) пока закрытый и не публикуется до 0.2.0. Вот как для него пишут задачу.
+
+- Код ученика лежит в файле `solution.js`. Это ES-модуль, тесты получают его экспорты.
+- Каждый файл тестов — ES-модуль. Его экспорт по умолчанию регистрирует тесты.
+- Тест проходит, если функция теста завершилась без ошибки. Ошибка или отклонённый Promise — тест не прошёл.
+
+```js
+// tests/sum.test.js
+export default ({ test }) => {
+  test('t1', 'sum(2, 3) равно 5', ({ solution }) => {
+    if (solution.sum(2, 3) !== 5) throw new Error('ожидалось 5');
+  });
+  test('t2', 'sum ждёт Promise', async ({ solution }) => {
+    if ((await solution.sumLater(1, 1)) !== 2) throw new Error('ожидалось 2');
+  });
+};
+```
+
+Каждый `id` из `test(id, ...)` должен быть в `requiredTestIds` или `optionalTestIds`, а каждый обязательный тест должен быть зарегистрирован. Иначе запуск закончится `infrastructure_error` с кодом `invalid_tests`.
+
+Каждый запуск идёт в новом worker, каждый тест получает новую копию `solution.js`. Импорт других файлов, логи `console` и готовые проверки пока не поддерживаются. Подробно: [apps/sandbox/README.md](../apps/sandbox/README.md#профиль-js-function-версия-1).
+
 ## Использование с React
 
 Нужен React 19. Оберните экран в `ChallengeProvider`. Внутри него вызывайте `useChallenge()`. [Полный пример](../README.md#быстрый-старт).

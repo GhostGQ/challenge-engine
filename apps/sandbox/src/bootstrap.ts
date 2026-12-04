@@ -10,6 +10,9 @@ import {
   type SandboxHello,
   type SandboxMessage,
 } from '@challenge-engine/protocol';
+// The harness as text: it runs only inside the worker, never on this page.
+import HARNESS from './harness.js?raw';
+import { ENTRY, failure, resultFromHarness } from './result.js';
 
 // Set at build time from CE_ALLOWED_ORIGINS and package.json (vite.config.js).
 declare const __CE_ALLOWED_ORIGINS__: readonly string[];
@@ -19,40 +22,81 @@ const ALLOWED_ORIGINS: ReadonlySet<string> = new Set(__CE_ALLOWED_ORIGINS__);
 // The same profile as `jsFunctionProfile` in @challenge-engine/runner-js.
 const PROFILE = { id: 'js-function', version: 1 } as const;
 
-function unavailable(request: ExecutionRequest, startedAt: number): ExecutionResult {
-  return {
-    protocolVersion: 1,
-    runId: request.runId,
-    challengeId: request.challengeId,
-    revision: request.revision,
-    executionProfileId: request.executionProfileId,
-    executionProfileVersion: request.executionProfileVersion,
-    status: 'infrastructure_error',
-    trust: 'client_reported',
-    durationMs: performance.now() - startedAt,
-    tests: [],
-    diagnostics: [
-      {
-        severity: 'error',
-        code: 'harness_unavailable',
-        message: 'The JS harness is not available yet (ENG-011). The code was not run.',
-      },
-    ],
-    logs: [],
-    truncated: false,
-    incomplete: true,
+/** The run in progress. One at a time: the host never sends a second one. */
+let active: { readonly runId: string; readonly stop: () => void } | null = null;
+
+function start(host: MessagePort, request: ExecutionRequest): void {
+  const startedAt = performance.now();
+  const reply = (result: ExecutionResult) => {
+    const message: SandboxMessage = { type: 'result', result };
+    host.postMessage(message);
   };
+  const entry = request.files.find((file) => file.path === ENTRY);
+  if (!entry) {
+    return reply(failure(request, performance.now() - startedAt, 'infrastructure_error', {
+      code: 'missing_entry',
+      message: `The request has no ${ENTRY}. The code was not run.`,
+    }));
+  }
+
+  const url = URL.createObjectURL(new Blob([HARNESS], { type: 'text/javascript' }));
+  const channel = new MessageChannel();
+  let worker: Worker | null = null;
+  // Exactly one terminal per run: the first call wins, the worker is gone after it.
+  const end = (result: ExecutionResult | null) => {
+    if (active?.runId !== request.runId) return;
+    active = null;
+    worker?.terminate();
+    channel.port1.onmessage = null;
+    channel.port1.close();
+    URL.revokeObjectURL(url);
+    if (result) reply(result);
+  };
+  active = { runId: request.runId, stop: () => end(null) };
+  const broken = (code: string, message: string) =>
+    end(failure(request, performance.now() - startedAt, 'infrastructure_error', { code, message }));
+
+  try {
+    // Classic, not module: a module worker from blob: does not start in this iframe in Chromium (ADR-002).
+    worker = new Worker(url, { name: 'challenge-engine-run' });
+  } catch {
+    return broken('worker_failed', 'The worker could not start.');
+  }
+  // Only the private port counts. `self.postMessage` from user code lands on the worker and is dropped.
+  channel.port1.onmessage = (event: MessageEvent) =>
+    end(resultFromHarness(request, performance.now() - startedAt, event.data));
+  worker.onerror = (event) => {
+    // The harness catches errors of user code itself. This one means the harness did not load or broke.
+    event.preventDefault();
+    broken('worker_failed', 'The worker stopped unexpectedly.');
+  };
+  const { tests } = request;
+  const job = {
+    port: channel.port2,
+    solution: entry.content,
+    // Path order, so every run evaluates the test files the same way.
+    tests: [...tests.files].sort((a, b) => (a.path < b.path ? -1 : 1)),
+    requiredTestIds: tests.requiredTestIds,
+    optionalTestIds: tests.optionalTestIds ?? [],
+  };
+  worker.postMessage(job, [channel.port2]);
+  const running: SandboxMessage = { type: 'event', event: { type: 'phase', runId: request.runId, phase: 'running' } };
+  host.postMessage(running);
 }
 
 function onHostMessage(port: MessagePort, data: unknown): void {
-  const startedAt = performance.now();
   const parsed = parseHostMessage(data);
-  // `cancel`: nothing runs yet. ENG-011 terminates the worker here.
-  if (!parsed.ok || parsed.value.type !== 'run') return;
-  const { request } = parsed.value;
+  if (!parsed.ok) return;
+  const message = parsed.value;
+  // No result for a cancel: the host has already settled the run and removes the iframe anyway.
+  if (message.type === 'cancel') {
+    if (active?.runId === message.runId) active.stop();
+    return;
+  }
+  const { request } = message;
   if (request.executionProfileId !== PROFILE.id || request.executionProfileVersion !== PROFILE.version) return;
-  const message: SandboxMessage = { type: 'result', result: unavailable(request, startedAt) };
-  port.postMessage(message);
+  if (active) return;
+  start(port, request);
 }
 
 function onWindowMessage(event: MessageEvent): void {

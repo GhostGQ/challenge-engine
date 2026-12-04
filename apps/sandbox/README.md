@@ -1,8 +1,89 @@
 # sandbox
 
-Отдельный сайт, на котором работает код ученика. Сейчас это только `bootstrap`: он делает рукопожатие с host и проверяет запросы. Сам код ученика пока не запускается: на каждый правильный запрос bootstrap отвечает `infrastructure_error` с сообщением «harness ещё нет» (`harness_unavailable`). Harness и worker появятся в ENG-011.
+Отдельный сайт, на котором работает код ученика. Здесь два файла:
+
+- `bootstrap`: делает рукопожатие с host, проверяет запросы и на каждый запуск создаёт новый worker. Сам код ученика не выполняет.
+- `harness` (`src/harness.js`): работает внутри worker. Загружает тесты и код ученика, запускает тесты и присылает один итоговый ответ.
 
 Схема и причины: [ADR-002](../../docs/adr/002-js-sandbox.md).
+
+## Профиль `js-function`, версия 1
+
+### Файл ученика
+
+Код ученика — файл `solution.js`, ES-модуль. Тесты получают его экспорты.
+
+Если в запросе нет `solution.js`, код не запускается: ответ `infrastructure_error` с кодом `missing_entry`.
+
+Другие файлы ученика можно передать в запросе, но импортировать их нельзя: относительный `import './utils.js'` не сработает. Несколько файлов появятся в ENG-031.
+
+### Файл тестов
+
+Каждый файл из `tests.files` — ES-модуль. Файлы загружаются по порядку путей. Экспорт по умолчанию — функция, которая регистрирует тесты:
+
+```js
+export default ({ test }) => {
+  test('t1', 'sum(2, 3) равно 5', ({ solution }) => {
+    if (solution.sum(2, 3) !== 5) throw new Error('ожидалось 5');
+  });
+  test('t2', 'работает с Promise', async ({ solution }) => {
+    await solution.later();
+  });
+};
+```
+
+- `test(id, title, fn)`. `id` должен быть в `requiredTestIds` или `optionalTestIds`.
+- `fn` может быть обычной или `async`. Тест прошёл, если `fn` завершилась без ошибки. Тест не прошёл, если она бросила ошибку или её Promise отклонён.
+- `solution` — экспорты `solution.js`.
+- Регистрация синхронная: `test` вызывается сразу, а не после `await`.
+- Тесты идут по порядку регистрации, по одному.
+- Готовых проверок (`expect`) пока нет, ошибку бросает сам тест. Проверки появятся в ENG-012.
+
+Ошибки в тестах — это ошибки задачи, а не ученика. Ответ `infrastructure_error` с кодом `invalid_tests` и текстом, где назван тест или файл:
+
+- неизвестный `id` или один `id` дважды;
+- обязательный тест не зарегистрирован;
+- файл тестов не загрузился или его экспорт по умолчанию не функция;
+- функция регистрации бросила ошибку.
+
+### Чистое состояние
+
+- Каждый запуск — новый worker. Глобальные переменные, таймеры и модули одного запуска не видны следующему.
+- Каждый тест получает новую копию модуля `solution.js`. Переменные уровня модуля в каждом тесте начинаются заново.
+- Глобальные переменные worker (`self.x = 1`) общие для тестов одного запуска.
+
+### Статусы
+
+| Что случилось | Статус |
+|---|---|
+| Все обязательные тесты прошли. Необязательные могут не пройти | `accepted` |
+| Хотя бы один обязательный тест не прошёл | `wrong_answer` |
+| `solution.js` не загрузился, его код не начал выполняться: синтаксическая ошибка, импорт, который нельзя загрузить | `compile_error`, код `solution_not_loaded` |
+| `solution.js` бросил ошибку при загрузке, в том числе отклонённый `await` верхнего уровня, или ошибка вылетела из таймера | `runtime_error`, код `solution_threw` |
+| Ошибка в тестах, нет `solution.js`, сломан worker или harness | `infrastructure_error` |
+| Время вышло или запуск отменён | `timeout` или `cancelled`. Это решает core, iframe удаляется |
+
+У `compile_error` и `runtime_error` в `diagnostics` есть `file: 'solution.js'`. Строку и столбец дают не все браузеры: Firefox — строку и столбец, WebKit — только строку, Chromium — ничего.
+
+### Лимиты
+
+- Текст ошибки теста и сообщения — до 500 знаков, название теста — до 200. Длиннее обрезается.
+- Тестов не больше 100, весь ответ не больше 256 КиБ (`LIMITS` из `protocol`). Если ответ не помещается, будет `infrastructure_error` с кодом `invalid_result`.
+- Логи пока не собираются: `logs` всегда пустой. Перехват `console`, свой срок bootstrap и частичные результаты появятся в ENG-013.
+- Тест, который никогда не завершится, держит запуск до общего срока core.
+
+### Чему верит bootstrap
+
+Код ученика работает в том же worker, что и harness, и может подменить любые глобальные объекты. Поэтому:
+
+- harness получает свой `MessagePort` до запуска кода ученика и сразу привязывает `postMessage`. Подмена `MessagePort.prototype.postMessage` на него не влияет;
+- сообщения через `self.postMessage` bootstrap не слушает;
+- bootstrap принимает от worker одно сообщение, проверяет его и сам собирает итог. Готовый результат из worker не пересылается. После итога worker уничтожается;
+- результат всё равно `client_reported`: ученик управляет своим браузером и может подделать ответ.
+
+### Как harness попадает в worker
+
+`bootstrap.ts` импортирует `src/harness.js` как текст (`?raw` в Vite). Файл попадает в сборку как есть, без минификации и без связей с остальным кодом. Bootstrap создаёт из этого текста `blob:` и запускает обычный (classic) worker. Поэтому в `harness.js` нельзя использовать `import` и имена извне файла.
 
 ## Сборка
 
@@ -10,7 +91,7 @@
 CE_ALLOWED_ORIGINS=https://app.example.com pnpm --filter sandbox build
 ```
 
-Получится `dist/bootstrap.html` и `dist/bootstrap.js`. Это один обычный скрипт (не модуль), без встроенных скриптов.
+Получится `dist/bootstrap.html` и `dist/bootstrap.js`. Это один обычный скрипт (не модуль), без встроенных скриптов. Текст harness лежит внутри `bootstrap.js`.
 
 `CE_ALLOWED_ORIGINS` — список сайтов host через запятую. Каждый — точный origin: схема, домен и порт, без пути. Bootstrap принимает `ce:connect` только от этих сайтов. Список зашит в сборку. Из адреса страницы и из сообщений он не берётся.
 
@@ -33,7 +114,7 @@ CE_ALLOWED_ORIGINS=https://app.example.com pnpm --filter sandbox build
 CSP:
 
 ```text
-default-src 'none'; script-src <точный URL bootstrap.js>; worker-src 'none';
+default-src 'none'; script-src <точный URL bootstrap.js> blob:; worker-src blob:;
 connect-src 'none'; img-src 'none'; style-src 'none'; font-src 'none'; media-src 'none';
 object-src 'none'; frame-src 'none'; child-src 'none'; manifest-src 'none';
 base-uri 'none'; form-action 'none'; frame-ancestors <сайты host>; sandbox allow-scripts
@@ -41,7 +122,8 @@ base-uri 'none'; form-action 'none'; frame-ancestors <сайты host>; sandbox 
 
 - В `script-src` стоит точный адрес файла, а не `'self'`.
 - В `frame-ancestors` те же сайты, что и в `CE_ALLOWED_ORIGINS`.
-- В ENG-011 в `script-src` и `worker-src` добавится `blob:`, для worker с кодом ученика.
+- `blob:` в `script-src` и `worker-src` нужен для worker и модулей запуска: harness, `solution.js`, файлы тестов. Их создаёт только bootstrap.
+- Worker наследует этот CSP. Поэтому `connect-src 'none'` закрывает сеть и для кода ученика. Это проверяет тест.
 
 Точные заголовки собирает [headers.mjs](headers.mjs). Его используют `serve.mjs` и тесты.
 

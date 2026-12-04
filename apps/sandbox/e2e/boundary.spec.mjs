@@ -69,8 +69,8 @@ test('b. the sandbox files have the exact headers', async ({ page }) => {
     expect(directives).toEqual(
       expect.arrayContaining([
         "default-src 'none'",
-        `script-src ${SANDBOX}/bootstrap.js`,
-        "worker-src 'none'",
+        `script-src ${SANDBOX}/bootstrap.js blob:`,
+        'worker-src blob:',
         "connect-src 'none'",
         "frame-src 'none'",
         "base-uri 'none'",

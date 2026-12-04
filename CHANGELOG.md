@@ -5,7 +5,8 @@
 - `protocol`: необязательные тесты `optionalTestIds` (Q-4). Ответ с тестом не из обязательных и не из необязательных отклоняется (`unknown_test_id`).
 - `protocol`: сообщения канала host ↔ sandbox и их проверка (`WIRE_VERSION`, `parseSandboxHello` и другие).
 - `core`: controller передаёт `optionalTestIds` в запрос.
-- Новый закрытый пакет `runner-js` и сайт `apps/sandbox`: iframe, рукопожатие, канал, заголовки. Код ученика пока не выполняется, ответ — `infrastructure_error`.
+- Новый закрытый пакет `runner-js` и сайт `apps/sandbox`: iframe, рукопожатие, канал, заголовки.
+- `apps/sandbox`: harness профиля `js-function@1` (ENG-011). Код ученика из `solution.js` выполняется в новом worker на каждый запуск, каждый тест получает новую копию модуля. Итог: `accepted`, `wrong_answer`, `compile_error`, `runtime_error` или `infrastructure_error`. В CSP sandbox добавлен `blob:` в `script-src` и `worker-src`. Логов и готовых проверок пока нет.
 - Тесты в браузерах: `pnpm test:e2e`.
 
 ## 0.1.0 — 2026-12-03

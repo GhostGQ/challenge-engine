@@ -35,7 +35,7 @@ export default defineConfig(
     languageOptions: {
       globals: Object.fromEntries(
         [
-          'AbortController', 'AbortSignal', 'MessageChannel', 'URL', 'URLSearchParams', 'document', 'fetch',
+          'AbortController', 'AbortSignal', 'Blob', 'MessageChannel', 'URL', 'URLSearchParams', 'document', 'fetch',
           'location', 'performance', 'process', 'self', 'setTimeout', 'window',
         ].map((name) => [name, 'readonly']),
       ),

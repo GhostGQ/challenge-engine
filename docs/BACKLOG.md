@@ -27,6 +27,7 @@
 | ENG-010 | Sandbox, CSP и канал связи | DONE | [PR 12](https://github.com/GhostGQ/challenge-engine/pull/12), CI прошёл |
 | ENG-011 | Worker и harness | DONE | [PR 13](https://github.com/GhostGQ/challenge-engine/pull/13), CI прошёл. Формат тестов: [ADR-009](adr/009-js-test-format.md) принят |
 | ENG-012 | Проверки и «ожидалось / получено» | DONE | [PR 14](https://github.com/GhostGQ/challenge-engine/pull/14), CI прошёл |
+| ENG-013 | Логи, ошибки и срок | REVIEW | Логи `console` с лимитами, мягкий срок 3 с с частичным результатом. Дополнение к ADR-009 ждёт согласия |
 
 ## Решённые вопросы
 

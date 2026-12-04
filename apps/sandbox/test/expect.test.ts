@@ -1,6 +1,6 @@
 // The assertions of `js-function@1` (src/expect.js): the same file runs in the worker.
 import { describe, expect, test } from 'vitest';
-import { AssertionError, EQUAL_LIMITS, expect as check, format } from '../src/expect.js';
+import { AssertionError, createExpect, EQUAL_LIMITS, expect as check, format } from '../src/expect.js';
 
 /** The AssertionError thrown by `fn`. Fails if `fn` does not throw one. */
 function failure(fn: () => void): AssertionError {
@@ -231,6 +231,26 @@ describe('resolves and rejects', () => {
     expect(rejected).toMatchObject({ expected: 'a resolved promise', actual: 'Error: no' });
     const wrong = await rejection(check(Promise.resolve(2)).resolves.toBe(1));
     expect(wrong).toMatchObject({ expected: '1', actual: '2' });
+  });
+
+  test('createExpect passes every async assertion to track; a forgotten failure is not an unhandled rejection', async () => {
+    const tracked: Promise<void>[] = [];
+    const tracking = createExpect({ track: (promise) => tracked.push(promise) });
+    // Not awaited on purpose: this is what the harness has to catch.
+    void tracking(Promise.resolve(2)).resolves.toBe(1);
+    void tracking(Promise.resolve(1)).resolves.not.toBe(1);
+    void tracking(Promise.resolve(1)).not.rejects.toThrow();
+    void tracking(Promise.reject(new Error('x'))).rejects.toThrow('x');
+    tracking(1).toBe(1);
+    expect(tracked).toHaveLength(4);
+    // A macrotask later: Vitest fails the run on an unhandled rejection.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const outcomes = await Promise.all(tracked.map(rejection));
+    expect(outcomes[0]).toMatchObject({ expected: '1', actual: '2' });
+    expect(outcomes[1]).toMatchObject({ expected: 'not 1', actual: '1' });
+    expect(outcomes[2]).toMatchObject({ expected: 'a rejected promise', actual: '1' });
+    expect(outcomes[3]).toBe('resolved');
+    expect(outcomes.slice(0, 3).every((outcome) => outcome instanceof AssertionError)).toBe(true);
   });
 });
 

@@ -5,9 +5,17 @@
 // User code runs in this same worker and can patch any global. What the harness needs to talk to
 // the bootstrap is taken before user code runs. The rest is best effort: user code can always fake
 // its own result, that is why every result is `client_reported`. The bootstrap checks what we send.
+//
+// Messages on the private port: `log` and `logs_truncated` (console), `test` (each finished test),
+// then one terminal: `done`, `solution_error`, `tests_error` or `harness_error`.
 'use strict';
 (() => {
   const MAX_TEXT = 500;
+  // The log limits of the bootstrap (LIMITS in protocol). It enforces them again: this side only saves messages.
+  const MAX_LOG = 1000;
+  const MAX_LOGS = 200;
+  const MAX_LOG_BYTES = 64 * 1024;
+  const LEVELS = ['log', 'info', 'warn', 'error', 'debug'];
   const now = performance.now.bind(performance);
   const createUrl = URL.createObjectURL;
   const revokeUrl = URL.revokeObjectURL;
@@ -15,9 +23,12 @@
   const random = Math.random;
   const toText = String;
   const quote = JSON.stringify;
+  const encoder = new TextEncoder();
+  const encode = encoder.encode.bind(encoder);
+  const target = self.console;
 
-  function cap(text) {
-    return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT - 1)}…` : text;
+  function cap(text, max = MAX_TEXT) {
+    return text.length > max ? `${text.slice(0, max - 1)}…` : text;
   }
 
   /** Error name and message as capped text. The thrown value is user data: everything may throw. */
@@ -91,15 +102,60 @@
       }
     }
 
+    /** console.* sends `log` messages until the limits, then one `logs_truncated`. Never throws. */
+    function captureConsole(format) {
+      let count = 0;
+      let size = 0;
+      let full = false;
+      const capture = (level) => (...args) => {
+        if (full || finished) return;
+        let text = '';
+        let bytes;
+        try {
+          for (let i = 0; i < args.length; i++) {
+            const arg = args[i];
+            text += `${i ? ' ' : ''}${typeof arg === 'string' ? cap(arg, MAX_LOG) : format(arg)}`;
+            if (text.length > MAX_LOG) break;
+          }
+          text = cap(text, MAX_LOG);
+          bytes = encode(text).length;
+        } catch {
+          text = '<unprintable>';
+          bytes = text.length;
+        }
+        if (count >= MAX_LOGS || size + bytes > MAX_LOG_BYTES) {
+          full = true;
+          return send({ type: 'logs_truncated' });
+        }
+        count++;
+        size += bytes;
+        send({ type: 'log', level, text });
+      };
+      for (const level of LEVELS) target[level] = capture(level);
+    }
+
     async function main() {
       // The assertions (src/expect.js) load first: they take the builtins before tests and user code run.
       const assertionsUrl = moduleUrl(assertions);
-      let expect, AssertionError;
+      let createExpect, AssertionError, format;
       try {
-        ({ expect, AssertionError } = await import(assertionsUrl));
+        ({ createExpect, AssertionError, format } = await import(assertionsUrl));
       } finally {
         revokeUrl(assertionsUrl);
       }
+      captureConsole(format);
+      // A rejection nobody handled ends the run, like an uncaught error.
+      self.addEventListener('unhandledrejection', (event) => {
+        event.preventDefault();
+        finish({ type: 'solution_error', compile: false, message: cap(`Unhandled rejection: ${format(event.reason)}`) });
+      });
+      // `.resolves` and `.rejects` of the running test. The harness waits for them after the test.
+      let pending = null;
+      const expect = createExpect({
+        track: (promise) => {
+          if (pending) pending[pending.length] = promise;
+        },
+      });
       const isAssertion = (error) => {
         try {
           return error instanceof AssertionError;
@@ -142,7 +198,6 @@
       const missing = requiredTestIds.find((id) => !ids.has(id));
       if (missing !== undefined) return finish({ type: 'tests_error', message: `Required test is not registered: ${missing}` });
 
-      const results = [];
       for (const { id, title, fn } of registered) {
         // Every test gets its own module instance: module-level state does not leak between tests.
         const loaded = await loadSolution();
@@ -151,21 +206,30 @@
           return finish({ type: 'solution_error', compile, message, line, column });
         }
         const startedAt = now();
+        const tracked = (pending = []);
+        let result;
         try {
           await fn({ solution: loaded.solution });
-          results.push({ id, title, passed: true, phase: 'answer', ms: now() - startedAt });
+          // A forgotten `await expect(...).resolves...` still counts: the first failure fails the test.
+          for (let i = 0; i < tracked.length; i++) await tracked[i];
+          result = { id, title, passed: true, phase: 'answer', ms: now() - startedAt };
         } catch (error) {
           const ms = now() - startedAt;
           if (isAssertion(error)) {
             const { message, expected, actual } = error;
-            results.push({ id, title, passed: false, phase: 'answer', ms, message: cap(message), expected, actual });
+            result = { id, title, passed: false, phase: 'answer', ms, message: cap(message), expected, actual };
           } else {
             // Not an assertion: the code (the solution or the test itself) threw.
-            results.push({ id, title, passed: false, phase: 'runtime', ms, message: `Uncaught ${describe(error)}` });
+            result = { id, title, passed: false, phase: 'runtime', ms, message: `Uncaught ${describe(error)}` };
           }
+        } finally {
+          pending = null;
         }
+        // Each test is reported when it ends: after a timeout the bootstrap still has the finished ones.
+        if (finished) return;
+        send({ type: 'test', ...result });
       }
-      finish({ type: 'done', tests: results });
+      finish({ type: 'done' });
     }
 
     main().catch((error) => finish({ type: 'harness_error', message: describe(error) }));

@@ -319,7 +319,7 @@ export async function check({ htmlUrl, host, allowHttp = false, template = TEMPL
 }
 
 /** The CLI. Returns the exit code: 0 ok, 1 failed, 2 usage. */
-export async function main(argv, { stdout = process.stdout, stderr = process.stderr } = {}) {
+export async function main(argv, { stdout = process.stdout, stderr = process.stderr, template = TEMPLATE } = {}) {
   const [command, ...args] = argv;
   let parsed;
   try {
@@ -342,7 +342,7 @@ export async function main(argv, { stdout = process.stdout, stderr = process.std
   const allowHttp = values['allow-http'];
   if (command === 'build' && values.url && values.hosts) {
     try {
-      const manifest = build({ url: values.url, hosts: values.hosts, out: values.out, allowHttp, warn: (text) => stderr.write(`warning: ${text}\n`) });
+      const manifest = build({ url: values.url, hosts: values.hosts, out: values.out, allowHttp, template, warn: (text) => stderr.write(`warning: ${text}\n`) });
       stderr.write(`sandbox ${manifest.version} for ${manifest.hosts.join(' ')} in ${join(values.out, pathOf(manifest))}\nsandboxUrl:\n`);
       stdout.write(`${manifest.htmlUrl}\n`);
       return 0;
@@ -352,7 +352,7 @@ export async function main(argv, { stdout = process.stdout, stderr = process.std
     }
   }
   if (command === 'check' && positionals.length === 1 && values.host) {
-    const { errors, warnings } = await check({ htmlUrl: positionals[0], host: values.host, allowHttp });
+    const { errors, warnings } = await check({ htmlUrl: positionals[0], host: values.host, allowHttp, template });
     for (const text of warnings) stderr.write(`warning: ${text}\n`);
     for (const text of errors) stderr.write(`error: ${text}\n`);
     stdout.write(errors.length === 0 ? `ok: ${positionals[0]}\n` : `failed: ${errors.length} error(s)\n`);

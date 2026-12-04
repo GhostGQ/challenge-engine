@@ -23,7 +23,8 @@ const fresh = () => join(temp, `out-${next++}`);
 async function cli(...argv) {
   const out = { stdout: '', stderr: '' };
   const stream = (key) => ({ write: (text) => (out[key] += text) });
-  const code = await main(argv, { stdout: stream('stdout'), stderr: stream('stderr') });
+  // The template built in beforeAll: the tests do not depend on a prior package build.
+  const code = await main(argv, { stdout: stream('stdout'), stderr: stream('stderr'), template });
   return { code, ...out };
 }
 

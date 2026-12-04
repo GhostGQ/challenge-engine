@@ -30,6 +30,18 @@ export default defineConfig(
     },
   },
   {
+    // apps/sandbox: plain JS for Node (headers, server, configs) and browser (e2e fixtures). Only globals are added.
+    files: ['apps/sandbox/**/*.{js,mjs}'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          'AbortController', 'AbortSignal', 'MessageChannel', 'URL', 'URLSearchParams', 'document', 'fetch',
+          'location', 'performance', 'process', 'self', 'setTimeout', 'window',
+        ].map((name) => [name, 'readonly']),
+      ),
+    },
+  },
+  {
     // SP-05 spike: plain JS for browser, Playwright tests and Node. Only globals are added; rules stay the same.
     files: ['spikes/sp-05-monaco/**/*.{js,mjs}'],
     languageOptions: {

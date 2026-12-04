@@ -7,16 +7,9 @@ import {
   type ExecutionResult,
   type SourceFile,
 } from './types.js';
+import { count, fail, id, list, parse, type ParseResult } from './parse.js';
 
-/** `path` and `rule` never contain the rejected value, so they are safe to log. */
-export interface ProtocolError {
-  readonly path: string;
-  readonly rule: string;
-}
-
-export type ParseResult<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: ProtocolError };
+export type { ParseResult, ProtocolError } from './parse.js';
 
 const encoder = new TextEncoder();
 
@@ -42,13 +35,6 @@ function unique(values: readonly string[]): boolean {
   return new Set(values).size === values.length;
 }
 
-/** Checks the length before looking at the items. */
-function list<T>(item: v.GenericSchema<unknown, T>, max: number) {
-  return v.pipe(v.array(v.unknown()), v.maxLength(max), v.array(item));
-}
-
-const id = v.pipe(v.string(), v.minLength(1), v.maxLength(LIMITS.idLength));
-const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0));
 const position = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
 const duration = v.pipe(v.number(), v.finite(), v.minValue(0));
 
@@ -73,18 +59,28 @@ const identity = {
   executionProfileVersion: count,
 };
 
+const testIds = v.pipe(list(id, LIMITS.tests), v.check((ids) => unique(ids), 'unique_test_ids'));
+
 const requestSchema: v.GenericSchema<unknown, ExecutionRequest> = v.strictObject({
   ...identity,
   files: v.pipe(files, v.minLength(1)),
-  tests: v.strictObject({
-    id,
-    files,
-    requiredTestIds: v.pipe(
-      list(id, LIMITS.tests),
-      v.minLength(1),
-      v.check((ids) => unique(ids), 'unique_test_ids'),
+  tests: v.pipe(
+    v.strictObject({
+      id,
+      files,
+      requiredTestIds: v.pipe(testIds, v.minLength(1)),
+      optionalTestIds: v.exactOptional(testIds),
+    }),
+    v.check(
+      (tests) => !(tests.optionalTestIds ?? []).some((testId) => tests.requiredTestIds.includes(testId)),
+      'overlapping_test_ids',
     ),
-  }),
+    // A result holds at most LIMITS.tests tests, so it must be able to report all of them.
+    v.check(
+      (tests) => tests.requiredTestIds.length + (tests.optionalTestIds ?? []).length <= LIMITS.tests,
+      'tests_count',
+    ),
+  ),
 });
 
 const log: v.GenericSchema<unknown, ConsoleLog> = v.pipe(
@@ -154,21 +150,6 @@ const eventSchema: v.GenericSchema<unknown, ExecutionEvent> = v.variant('type', 
   v.strictObject({ type: v.literal('log'), runId: id, log }),
 ]);
 
-function fail(path: string, rule: string): { ok: false; error: ProtocolError } {
-  return { ok: false, error: { path, rule } };
-}
-
-function parse<T>(schema: v.GenericSchema<unknown, T>, value: unknown): ParseResult<T> {
-  // Default valibot messages quote the received value. Ours must not: it may be user code.
-  const parsed = v.safeParse(schema, value, { abortEarly: true, message: (issue) => issue.type });
-  if (parsed.success) return { ok: true, value: parsed.output };
-  const [issue] = parsed.issues;
-  const unknownKey = issue.type === 'strict_object' && issue.expected === 'never';
-  const keys = (issue.path ?? []).map((item) => String(item.key));
-  if (unknownKey) keys.splice(-1, 1, '?');
-  return fail(keys.join('.'), issue.message);
-}
-
 export function parseExecutionRequest(value: unknown): ParseResult<ExecutionRequest> {
   return parse(requestSchema, value);
 }
@@ -192,6 +173,9 @@ export function parseExecutionResult(
   for (const key of keys) {
     if (result[key] !== request[key]) return fail(key, 'request_mismatch');
   }
+
+  const known = new Set([...request.tests.requiredTestIds, ...(request.tests.optionalTestIds ?? [])]);
+  if (!result.tests.every((test) => known.has(test.testId))) return fail('tests', 'unknown_test_id');
 
   const stopped = result.status === 'timeout' || result.status === 'cancelled';
   const finished = result.status === 'accepted' || result.status === 'wrong_answer';

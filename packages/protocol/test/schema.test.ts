@@ -167,7 +167,9 @@ describe('result', () => {
 
   test('allows accepted when only an optional test failed', () => {
     const extra = { testId: 'bonus', title: '', phase: 'runtime', status: 'failed' };
-    expect(parseResult({ ...accepted, tests: [...accepted.tests, extra] }).ok).toBe(true);
+    // Q-4: the test must be declared optional in the request.
+    const withBonus: ExecutionRequest = { ...request, tests: { ...request.tests, optionalTestIds: ['bonus'] } };
+    expect(parseExecutionResult({ ...accepted, tests: [...accepted.tests, extra] }, withBonus).ok).toBe(true);
   });
 
   test('rejects accepted with an error diagnostic', () => {
@@ -218,6 +220,54 @@ describe('result', () => {
   test('rejects duplicate test IDs', () => {
     const tests = [accepted.tests[0], accepted.tests[0]];
     expectError(parseResult({ ...accepted, tests }), 'tests', 'unique_test_ids');
+  });
+});
+
+describe('optional tests (Q-4)', () => {
+  const withOptional = (optionalTestIds: unknown, requiredTestIds: unknown = request.tests.requiredTestIds) =>
+    parseExecutionRequest({ ...request, tests: { ...request.tests, requiredTestIds, optionalTestIds } });
+  const optionalRequest: ExecutionRequest = { ...request, tests: { ...request.tests, optionalTestIds: ['o1'] } };
+  const optionalTest = { testId: 'o1', title: 'optional', phase: 'runtime', status: 'failed' } as const;
+
+  test('accepts a request with and without optional test IDs', () => {
+    expect(parseExecutionRequest(optionalRequest)).toEqual({ ok: true, value: optionalRequest });
+    expect(withOptional([]).ok).toBe(true);
+  });
+
+  test.each([{ ids: ['o1', 'o1'] }, { ids: [''] }, { ids: 'o1' }, { ids: undefined }])(
+    'rejects optional test IDs $ids',
+    ({ ids }) => {
+      expect(withOptional(ids).ok).toBe(false);
+    },
+  );
+
+  test('rejects optional IDs that are also required', () => {
+    expectError(withOptional(['o1', 't2']), 'tests', 'overlapping_test_ids');
+  });
+
+  test('limits required and optional IDs together', () => {
+    const ids = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i}`);
+    expect(withOptional(ids('o', LIMITS.tests - 2)).ok).toBe(true);
+    expectError(withOptional(ids('o', LIMITS.tests - 1)), 'tests', 'tests_count');
+  });
+
+  test('a result may report an optional test, and stays accepted if it fails', () => {
+    const tests = [...accepted.tests, optionalTest];
+    expect(parseExecutionResult({ ...accepted, tests }, optionalRequest).ok).toBe(true);
+  });
+
+  test('rejects a result with a test ID that is neither required nor optional', () => {
+    const unknown = { ...optionalTest, testId: 'x1' };
+    expectError(parseExecutionResult({ ...accepted, tests: [...accepted.tests, unknown] }, optionalRequest), 'tests', 'unknown_test_id');
+    // Without optionalTestIds in the request, an optional ID is unknown too.
+    expectError(parseResult({ ...accepted, tests: [...accepted.tests, optionalTest] }), 'tests', 'unknown_test_id');
+    const failed = { ...accepted, status: 'wrong_answer', tests: [unknown] };
+    expectError(parseExecutionResult(failed, optionalRequest), 'tests', 'unknown_test_id');
+  });
+
+  test('rejects a result that repeats an optional test ID', () => {
+    const tests = [...accepted.tests, optionalTest, optionalTest];
+    expectError(parseExecutionResult({ ...accepted, tests }, optionalRequest), 'tests', 'unique_test_ids');
   });
 });
 

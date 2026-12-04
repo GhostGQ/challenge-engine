@@ -67,6 +67,25 @@ importers:
         specifier: ^8.4.1
         version: 8.4.1
 
+  apps/sandbox:
+    dependencies:
+      '@challenge-engine/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+    devDependencies:
+      '@challenge-engine/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@challenge-engine/runner-js':
+        specifier: workspace:*
+        version: link:../../packages/runner-js
+      '@playwright/test':
+        specifier: 1.65.2
+        version: 1.65.2
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1
+
   packages/core:
     dependencies:
       '@challenge-engine/protocol':
@@ -100,6 +119,12 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+
+  packages/runner-js:
+    dependencies:
+      '@challenge-engine/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/test-utils:
     dependencies:

@@ -35,6 +35,8 @@ export interface PublicTestBundle {
   readonly id: string;
   readonly files: readonly SourceFile[];
   readonly requiredTestIds: readonly string[];
+  /** Tests that may appear in a result but do not block `accepted`. No overlap with `requiredTestIds`. */
+  readonly optionalTestIds?: readonly string[];
 }
 
 export interface ExecutionRequest {

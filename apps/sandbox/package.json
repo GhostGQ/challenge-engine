@@ -1,0 +1,22 @@
+{
+  "name": "sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "serve": "node serve.mjs",
+    "build:e2e": "CE_ALLOWED_ORIGINS=http://localhost:5321 vite build --outDir e2e/dist/sandbox && vite build --config e2e/host.vite.config.js",
+    "test:e2e": "pnpm build:e2e && playwright test"
+  },
+  "dependencies": {
+    "@challenge-engine/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@challenge-engine/core": "workspace:*",
+    "@challenge-engine/runner-js": "workspace:*",
+    "@playwright/test": "1.65.2",
+    "vite": "^8.4.1"
+  }
+}

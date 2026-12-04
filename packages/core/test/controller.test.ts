@@ -422,3 +422,20 @@ test('the test bundle is copied: later changes by the host do not reach the requ
   t.controller.cancel();
   await done;
 });
+
+test('optional test IDs are copied into the request, and left out when absent', async () => {
+  const optionalTestIds = ['o1'];
+  const t = setup({}, { ...challenge, tests: { id: 'b', files: [], requiredTestIds: ['t1'], optionalTestIds } });
+  optionalTestIds.push('o2');
+  const done = t.controller.run();
+  await flush();
+  expect(t.runners[0]!.calls[0]!.request.tests.optionalTestIds).toEqual(['o1']);
+  t.controller.cancel();
+  await done;
+  const plain = setup();
+  const second = plain.controller.run();
+  await flush();
+  expect(plain.runners[0]!.calls[0]!.request.tests).not.toHaveProperty('optionalTestIds');
+  plain.controller.cancel();
+  await second;
+});

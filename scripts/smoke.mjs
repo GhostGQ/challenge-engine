@@ -153,9 +153,11 @@ try {
     readdirSync(join(root, 'packages'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
+      // Private packages are never published (runner-js until 0.2.0).
+      .filter((name) => !readJson(join(root, 'packages', name, 'package.json')).private)
       .sort(),
     names,
-    'packages/ must match the list in this script',
+    'public packages in packages/ must match the list in this script',
   );
   for (const name of names) rmSync(join(root, 'packages', name, 'dist'), { recursive: true, force: true });
   run('pnpm', ['exec', 'tsc', '-b'], root);

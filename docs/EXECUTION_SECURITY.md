@@ -119,6 +119,8 @@ Handshake согласует wire version, runtime release, поддержива
 
 Каждый запуск идёт в новом iframe с новым рукопожатием (ADR-002, дополнение ENG-016).
 
+ENG-018 (2026-12-04): sandbox собирает пакет `@challenge-engine/sandbox` (`challenge-engine-sandbox build`), тесты e2e идут на такой сборке. Проверка развёртывания: `challenge-engine-sandbox check` и `pnpm test:deployed` ([DEPLOY_SANDBOX.md](DEPLOY_SANDBOX.md)). Строки «Развёртывание» ниже готовы к проверке и ждут настоящего сайта по https.
+
 | Риск | Тесты (`apps/sandbox/e2e`) | Chromium | Firefox | WebKit | Что не доказано |
 |---|---|---|---|---|---|
 | Чтение cookies/storage/DOM host | `boundary` b (все пять), `security` b | ✓ | ✓ кроме одного: cookie сайта sandbox с `SameSite=None` уходит в запросы iframe ✗. Поэтому у сайта sandbox не должно быть cookie | ✓ | Настоящий cross-site deployment по https и cookie на настоящем домене (ENG-018) |
@@ -129,14 +131,16 @@ Handshake согласует wire version, runtime release, поддержива
 | Подмена message | `handshake` c (все три), `channel` e, `harness` n | ✓ | ✓ | ✓ | — |
 | XSS через ошибки и логи | `channel` g, `harness` o, p, u | ✓ | ✓ | ✓ | — |
 | Загрузка внешнего пакета | `harness` m, `security` a (`import 'lodash'`, `data:`, вложенный worker) | ✓ | ✓ | ✓ | `import()` из `blob:` разрешён: модуль собран из текста, который у кода ученика уже есть, запроса нет |
-| Утечка закрытого контента | `security` f (в сборке sandbox ровно два файла, без source map), `pnpm smoke` (список файлов архивов) | ✓ | ✓ | ✓ | Доступ к платному контенту проверяет host, не библиотека |
+| Утечка закрытого контента | `security` f (в папке sandbox ровно одна версия: `index.html`, `bootstrap.js`, `manifest.json`, и файлы заголовков, без source map), `pnpm smoke` (список файлов архивов) | ✓ | ✓ | ✓ | Доступ к платному контенту проверяет host, не библиотека |
 | Подмена результата | `handshake` a (`client_reported`), `channel` e (`server_verified` от sandbox отвергнут), `harness` n | ✓ | ✓ | ✓ | Host API: проверяет интегратор |
 | Повторное использование окружения | `harness` i, k, `security` c (новый iframe на запуск, хранилища), d (таймеры и вложенные worker, в том числе два запуска в одном документе) | ✓ | ✓ | ✓ Раньше в одном iframe `caches` переживал запуск, теперь у каждого запуска свой iframe | Обычный Safari |
-| Несовместимость клиента и sandbox | `handshake` d | ✓ | ✓ | ✓ | — |
+| Несовместимость клиента и sandbox | `handshake` d (wire, профиль, версия sandbox: старая, следующая 0.x, следующая major, prerelease, мусор; новый patch принят), unit `runner-js/test/runtime.test.ts`, `check` (версия и wire из manifest) | ✓ | ✓ | ✓ | — |
+| Развёртывание: заголовки, файлы, версия | `challenge-engine-sandbox check` (unit `sandbox/test/cli.test.mjs`: каждая директива CSP, остальные заголовки, `Set-Cookie`, хеши, скрипт страницы, host, версия) | Готово к проверке, ждёт развёртывания | | | Заголовки настоящего Cloudflare Pages: снимает ли `! Access-Control-Allow-Origin` заголовок платформы |
+| Развёртывание по https в браузерах | `pnpm test:deployed` (`apps/sandbox/deployed`): рукопожатие и версия, accepted, wrong_answer, бесконечный цикл и следующий запуск, отмена, новый iframe на запуск, хранилища, cookie, чужой host, запросы к host и другим путям sandbox | Готово к проверке, ждёт развёртывания. Локально по http (`test:deployed:local`) ✓ | ✓ локально | ✓ локально | Всё на https: WebTransport, `caches` в Chromium, cookie настоящего домена |
 | Несколько host/workspace | `security` e, `handshake` c | ✓ | ✓ | ✓ | Несколько host с разных origin на одной странице |
 | Уязвимая зависимость | `pnpm audit --prod --audit-level high` в CI и перед релизом | ✓ на 2026-12-04: находок нет. `dompurify` из `monaco-editor` 0.58.0 поднят до 3.5.1 через `pnpm.overrides` (GHSA-hrxw-jjj6-2g2j) | | | Лицензии не проверяются автоматически |
 
-Итог: локальный gate пройден в Chromium и WebKit. В Firefox пройден с одной известной оговоркой про cookie сайта sandbox. Проверка зависимостей без находок. Это сборки Playwright по http, поэтому профиль JS остаётся только для локальной разработки до проверок развёртывания ENG-018.
+Итог: локальный gate пройден в Chromium и WebKit. В Firefox пройден с одной известной оговоркой про cookie сайта sandbox. Проверка зависимостей без находок. Проверки развёртывания готовы, но настоящий сайт по https ещё не проверен. Профиль JS включается для пользователей только после `check` и `pnpm test:deployed` против развёрнутого sandbox.
 
 Тесты проводить на собственных тестовых окружениях, не на чужих сервисах. Матрица браузеров фиксируется ADR; минимум Chromium и Firefox до открытой беты, WebKit/Safari если заявлена поддержка (обязательно отдельно подтвердить для macOS целевой аудитории). Если поддерживается только Chromium, явно объявить ограничение в пилоте. Критические проблемы изоляции, неуправляемое зависание, утечки доступа/контента — NO-GO. Внутренний локальный spike не равен разрешению открыть runner внешним пользователям.
 
@@ -146,7 +150,7 @@ Handshake согласует wire version, runtime release, поддержива
 
 ## 10. Доставка, эксплуатация и процесс
 
-Библиотека поставляет отдельно npm tarballs и immutable sandbox release с asset manifest, header templates и compatibility matrix. Sandbox self-hosted; отдельный registrable domain предпочтителен, без credentials; registry и URL не принимаются из пользовательского контента. Проверять фактические заголовки на развёрнутой среде каждого интегратора: npm package не может гарантировать корректную настройку чужого CDN. Документировать preflight, deny-by-default allowed host list, отказ при невозможности handshake, отсутствие автоматического fallback. Не использовать origin check как замену всех security tests: часть политик нельзя надёжно проверить из JS. Host подтверждает deployment checklist и smoke tests перед включением профиля.
+Библиотека поставляет отдельно npm tarballs и immutable sandbox release с asset manifest, header templates и compatibility matrix (с ENG-018: пакет `@challenge-engine/sandbox`, папки `<версия>-<хеш>/`, `manifest.json`, `_headers`, `nginx.conf`, таблица в [DEPLOY_SANDBOX.md](DEPLOY_SANDBOX.md#совместимость)). Sandbox self-hosted; отдельный registrable domain предпочтителен, без credentials; registry и URL не принимаются из пользовательского контента. Проверять фактические заголовки на развёрнутой среде каждого интегратора: npm package не может гарантировать корректную настройку чужого CDN. Документировать preflight, deny-by-default allowed host list, отказ при невозможности handshake, отсутствие автоматического fallback. Не использовать origin check как замену всех security tests: часть политик нельзя надёжно проверить из JS. Host подтверждает deployment checklist и smoke tests перед включением профиля.
 
 Supply chain: locked dependencies, review лицензий и advisories, ограниченный publish token в CI, protected tags, npm pack allowlist и проверка sourcemaps/fixtures, отсутствие secrets. Не загружать runtime с незакреплённого CDN; immutable versioned asset paths, проверяемая сборка, rollback на ранее совместимый и неуязвимый релиз. Документировать SECURITY.md и канал disclosure, affected versions, отключение профиля интегратором и процедуру обновления. 
 

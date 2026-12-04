@@ -2,7 +2,8 @@
 import { createChallengeController, createRunnerRegistry } from '@challenge-engine/core';
 import { createJsRunner, jsFunctionProfile } from '@challenge-engine/runner-js';
 
-const SANDBOX = 'http://127.0.0.1:5322/bootstrap.html';
+// Host config from the page, never from challenge data.
+const SANDBOX = document.querySelector('meta[name="ce-sandbox"]').content;
 const FAKES = 'http://127.0.0.1:5323';
 
 const SUM_TEST = `export default ({ test }) => {

@@ -18,6 +18,10 @@
 - `editor-monaco`: `createMonacoEditor()` для `ChallengeWorkspace`. Monaco загружается лениво, вход пакета можно импортировать на сервере. **Несовместимо:** `createMonacoWorkspace` теперь в `@challenge-engine/editor-monaco/workspace`.
 - `runner-js` и `editor-monaco` больше не `private` и выйдут в npm вместе со следующей версией. JS профиль пока только для локальной разработки (до ENG-018).
 - Пример стороннего проекта `examples/js-workspace` с тестами Playwright; `pnpm smoke` проверяет все шесть пакетов и рендеринг `ChallengeWorkspace` на сервере.
+- Новый пакет `@challenge-engine/sandbox` (ENG-018): sandbox из `apps/sandbox` переехал в `packages/sandbox` и выйдет в npm вместе со следующей версией. Команда `challenge-engine-sandbox build` собирает папку для статического хостинга: `<версия>-<хеш>/` с `index.html`, `bootstrap.js` (список host вшит при сборке) и `manifest.json`, плюс `_headers` для Cloudflare Pages и `nginx.conf`. `challenge-engine-sandbox check` проверяет развёрнутый сайт. Как развернуть: `docs/DEPLOY_SANDBOX.md`. `apps/sandbox` остался стендом для тестов.
+- **Несовместимо:** адрес sandbox теперь страница версии, например `https://sandbox.example.com/0.2.0-1a2b3c4d/`, а не `.../bootstrap.html`. `CE_ALLOWED_ORIGINS` и `vite build` в `apps/sandbox` больше нет: список host задаёт `--hosts`. Заголовок `Cache-Control` файлов sandbox теперь `public, max-age=31536000, immutable` вместо `no-store`.
+- `runner-js`: проверка версии sandbox при рукопожатии. `hello.runtime` должен входить в `^MIN_SANDBOX_RUNTIME` (сейчас `0.1.0`), иначе `Incompatible sandbox`. Экспорт `MIN_SANDBOX_RUNTIME` и `isSupportedSandboxRuntime`.
+- `pnpm test:deployed`: проверка настоящего развёртывания sandbox в Chromium, Firefox и WebKit. Workflow Pages берёт адрес sandbox из переменной репозитория `SANDBOX_URL`, без неё demo как раньше.
 
 ## 0.1.0 — 2026-12-03
 

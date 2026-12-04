@@ -30,8 +30,9 @@ export default defineConfig(
     },
   },
   {
-    // apps/sandbox: plain JS for Node (headers, server, configs) and browser (e2e fixtures). Only globals are added.
-    files: ['apps/sandbox/**/*.{js,mjs}'],
+    // packages/sandbox and apps/sandbox: plain JS for Node (CLI, headers, servers, configs) and browser
+    // (harness, e2e fixtures). Only globals are added.
+    files: ['packages/sandbox/**/*.{js,mjs}', 'apps/sandbox/**/*.{js,mjs}'],
     languageOptions: {
       globals: Object.fromEntries(
         [

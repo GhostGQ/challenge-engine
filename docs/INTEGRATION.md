@@ -48,9 +48,10 @@ pnpm --filter @challenge-engine/test-utils pack --pack-destination /path/to/app/
 # Для готового экрана с JavaScript (в npm их пока нет):
 pnpm --filter @challenge-engine/runner-js pack --pack-destination /path/to/app/vendor
 pnpm --filter @challenge-engine/editor-monaco pack --pack-destination /path/to/app/vendor
+pnpm --filter @challenge-engine/sandbox pack --pack-destination /path/to/app/vendor
 ```
 
-Ставятся они так же, как `react`. Для `editor-monaco` нужен ещё `monaco-editor@0.58.0`.
+Ставятся они так же, как `react`. Для `editor-monaco` нужен ещё `monaco-editor@0.58.0`. `sandbox` ставьте в dev-зависимости: это команда `challenge-engine-sandbox`, в приложение его не импортируют.
 
 ### Поставить через pnpm
 
@@ -178,15 +179,15 @@ Monaco общий для всей страницы: одни настройки 
 
 Что вы размещаете и настраиваете сами:
 
-1. **Sandbox на отдельном сайте.** Это сборка `apps/sandbox`: два файла и заголовки. Отдельный домен, не поддомен приложения, без cookie. `CE_ALLOWED_ORIGINS` — origin вашего приложения. Как собрать и какие заголовки: [apps/sandbox/README.md](../apps/sandbox/README.md).
-2. **Адрес sandbox** — из настроек сборки или сервера, например `VITE_SANDBOX_URL`. Никогда из данных задачи, адреса страницы или ввода ученика. `createJsRunner` откажет, если адрес на том же origin, что приложение.
+1. **Sandbox на отдельном сайте.** Папку для статического хостинга собирает `npx @challenge-engine/sandbox build --url <сайт sandbox> --hosts <origin приложения>`, проверяет `npx @challenge-engine/sandbox check`. Отдельный registrable domain, не поддомен приложения, без cookie. Пошагово для Cloudflare Pages и nginx, заголовки: [DEPLOY_SANDBOX.md](DEPLOY_SANDBOX.md).
+2. **Адрес sandbox** — тот, что напечатал `build`, из настроек сборки или сервера, например `VITE_SANDBOX_URL`. Никогда из данных задачи, адреса страницы или ввода ученика. `createJsRunner` откажет, если адрес на том же origin, что приложение.
 3. **CSP приложения.** Monaco вставляет стили без nonce: нужен `style-src 'self' 'unsafe-inline'`. `frame-src` (или `child-src`) должен разрешать сайт sandbox. Сборка Vite кладёт workers Monaco отдельными файлами на ваш сайт: `worker-src 'self'`. Пример `examples/js-workspace` работает без CSP, сочетание этих правил вместе не проверено.
 4. **Workers Monaco** (`MonacoEnvironment`) и, если нужно, настройки TypeScript — один раз на страницу.
 5. **Лимиты в registry.** У sandbox 3 секунды на запуск, `totalMs` ставьте около 20 000 мс.
 
 Ограничения сейчас:
 
-- JS профиль — только для локальной разработки, пока не готовы проверки развёртывания (ENG-018).
+- Включайте JS профиль для пользователей только после `check` и `pnpm test:deployed` против вашего развёрнутого sandbox. Версия `@challenge-engine/sandbox` должна быть в той же линии, что `runner-js` (0.2.x с 0.2.x), иначе `Incompatible sandbox`: [совместимость](DEPLOY_SANDBOX.md#совместимость).
 - Результат из браузера всегда `client_reported`. Сервер не должен считать его доказательством.
 
 ## 4. Показ результата
@@ -628,6 +629,8 @@ export default function NextChallenge() {
 | `Invalid runner result: …` | Ответ runner не прошёл проверку. Лежит в `onError` | Посмотреть `path` и `rule` в сообщении. Текст `"cancelled"` значит, что runner сам вернул этот статус |
 | `Runner cleanup did not finish in time` | `dispose()` длился больше 5 секунд | Исправить `dispose()` |
 | `Runner contract violated: …` | Runner нарушил общее правило | Причина написана после двоеточия |
+| `Incompatible sandbox` (в `onError`, в diagnostics `runner_init_failed`) | Версия sandbox, wire или профиль не подходят этому `runner-js` | Собрать sandbox той же линией версий: [совместимость](DEPLOY_SANDBOX.md#совместимость) |
+| `The sandbox did not start in time` | Sandbox недоступен, его `frame-ancestors` не пускает этот сайт или сайта нет в `--hosts` | `challenge-engine-sandbox check <адрес> --host <origin приложения>` |
 
 ### Сообщения пользователю в diagnostics
 

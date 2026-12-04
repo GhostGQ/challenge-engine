@@ -24,6 +24,7 @@
 | `pnpm test` | Запускает тесты |
 | `pnpm test:e2e` | Собирает sandbox, playground и `examples/js-workspace` и проверяет их в браузерах через Playwright: сначала sandbox, потом playground, потом готовый экран в примере. Первый раз нужно `pnpm --filter sandbox exec playwright install chromium firefox webkit` |
 | `pnpm test:security` | Gate безопасности профиля `js-function@1`: собирает sandbox и запускает только тесты с тегом `@security` во всех установленных браузерах. Можно выбрать браузер: `--project=chromium`. Что доказано и что нет: [EXECUTION_SECURITY.md](docs/EXECUTION_SECURITY.md#состояние-gate-для-js-function1) |
+| `pnpm test:deployed` | Проверяет развёрнутый sandbox: `challenge-engine-sandbox check`, потом Chromium, Firefox и WebKit. Нужны `CE_SANDBOX_URL` и `CE_HOST_ORIGIN`, без них тесты пропускаются. Как развернуть: [DEPLOY_SANDBOX.md](docs/DEPLOY_SANDBOX.md) |
 | `pnpm build` | Собирает пакеты и playground |
 | `pnpm dev` | Запускает страницу превью (`localhost:5173`) и sandbox (`127.0.0.1:5320`). Задача на JavaScript выполняется по-настоящему, правки видны сразу |
 | `pnpm preview` | Собирает страницу как для GitHub Pages и открывает её |
@@ -46,7 +47,8 @@
 | `editor-monaco` | Редактор Monaco: модели файлов, снимок, сброс (ADR-008) | `core` | React, runner, компиляторы, выполнение кода |
 | `apps/playground` | Внутренний стенд | Публичные exports пакетов | Внутренние файлы пакетов |
 | `examples/*` | Примеры потребителя пакетов | Публичные exports пакетов | Внутренние файлы пакетов, код `apps/*` |
-| `apps/sandbox` | Отдельный сайт, где выполняется код | `protocol` | Cookie и данные приложения, `allow-same-origin`, загрузка из сети |
+| `sandbox` | Сайт, где выполняется код: bootstrap, harness, заголовки, CLI `challenge-engine-sandbox` (только stdlib Node) | `protocol` (вшивается в сборку) | React, DOM страницы host, загрузка из сети, cookie, `allow-same-origin` |
+| `apps/sandbox` | Стенд для разработки и тестов sandbox: сервер папки из CLI, e2e, `test:deployed` | Публичные exports и CLI `sandbox`, `runner-js`, `core` | Свои копии bootstrap и заголовков, cookie и данные приложения |
 
 - Импортируй пакет только по имени, например `@challenge-engine/core`. Путь вида `../../protocol/src` запрещён.
 - Каждую зависимость указывай в `package.json` того пакета, который её использует.

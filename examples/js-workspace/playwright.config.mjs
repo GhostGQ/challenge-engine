@@ -5,7 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 // `pnpm test:e2e` builds both sites first (`build:e2e`). Ports differ from apps/sandbox (5321–5324)
 // and apps/playground (5331–5332). The page is on localhost, the sandbox on 127.0.0.1: another site.
 const PAGE = 'http://localhost:5341';
-const SANDBOX_PORT = '5342';
+const SANDBOX_PORT = 5342;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -24,13 +24,10 @@ export default defineConfig({
       stdout: 'ignore',
     },
     {
+      // The folder made by `challenge-engine-sandbox build` in `build:e2e`: origin, port and hosts come from it.
       command: 'pnpm --filter sandbox serve',
-      url: `http://127.0.0.1:${SANDBOX_PORT}/bootstrap.html`,
-      env: {
-        CE_SANDBOX_PORT: SANDBOX_PORT,
-        CE_ALLOWED_ORIGINS: PAGE,
-        CE_SANDBOX_DIR: fileURLToPath(new URL('e2e/dist/sandbox', import.meta.url)),
-      },
+      port: SANDBOX_PORT,
+      env: { CE_SANDBOX_DIR: fileURLToPath(new URL('e2e/dist/sandbox', import.meta.url)) },
       reuseExistingServer: false,
       stdout: 'ignore',
     },

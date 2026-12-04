@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "build:e2e": "CE_ALLOWED_ORIGINS=http://localhost:5331 pnpm --filter sandbox exec vite build --outDir \"$PWD/e2e/dist/sandbox\" --emptyOutDir && VITE_SANDBOX_URL=http://127.0.0.1:5332/bootstrap.html vite build --outDir e2e/dist/playground --emptyOutDir",
+    "build:e2e": "pnpm --filter @challenge-engine/sandbox build && rm -rf e2e/dist && url=$(challenge-engine-sandbox build --allow-http --url http://127.0.0.1:5332 --hosts http://localhost:5331 --out e2e/dist/sandbox) && VITE_SANDBOX_URL=$url vite build --outDir e2e/dist/playground --emptyOutDir",
     "test:e2e": "pnpm build:e2e && playwright test"
   },
   "dependencies": {
@@ -19,6 +19,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@challenge-engine/sandbox": "workspace:*",
     "@challenge-engine/test-utils": "workspace:*",
     "@playwright/test": "1.65.2",
     "@types/react": "^19.3.3",

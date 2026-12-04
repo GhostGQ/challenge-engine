@@ -1,14 +1,14 @@
 // Test-only servers, stdlib only. Started by Playwright (playwright.config.mjs).
 // host     http://localhost:5321   host fixture with a strict CSP and a fake session cookie.
 //          The same server as http://127.0.0.1:5321 is a host that is NOT in the sandbox allowlist.
-// sandbox  http://127.0.0.1:5322   the real sandbox build (e2e/dist/sandbox) with the real headers.
+// sandbox  http://127.0.0.1:5322   the real sandbox, built by the CLI into e2e/dist/sandbox, with the real headers.
 // fakes    http://127.0.0.1:5323   fake sandboxes, and /loose/: the real build with frame-ancestors
 //          that also lets in 127.0.0.1:5321, so only the bootstrap's own origin check can stop it.
 // probe    http://127.0.0.1:5324   request log. Tests read it with header x-ce-admin: 1.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { fileURLToPath } from 'node:url';
-import { sandboxHeaders } from '../headers.mjs';
+import { sandboxHeaders } from '@challenge-engine/sandbox/headers';
 import { createSandboxServer } from '../serve.mjs';
 
 export const PORTS = { host: 5321, sandbox: 5322, fakes: 5323, probe: 5324 };
@@ -31,9 +31,11 @@ function record(server, req) {
   });
 }
 
-async function send(res, file, type, headers) {
+/** `replace`: text to put into the file, for templates. */
+async function send(res, file, type, headers, replace = {}) {
   try {
-    const body = await readFile(dir(file));
+    let body = await readFile(dir(file), 'utf8');
+    for (const [from, to] of Object.entries(replace)) body = body.replaceAll(from, to);
     res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...headers });
     res.end(body);
   } catch {
@@ -58,23 +60,26 @@ const hostCsp = [
   "frame-ancestors 'none'",
 ].join('; ');
 
+const { server: sandbox, origin, manifests } = createSandboxServer({
+  dir: dir('dist/sandbox'),
+  onRequest: (req) => record('sandbox', req),
+});
+if (origin !== SANDBOX || manifests.length !== 1) throw new Error(`e2e/dist/sandbox: expected one build for ${SANDBOX}`);
+const [manifest] = manifests;
+// The files of the one build, for the loose copy.
+const built = (name) => `dist/sandbox${new URL(name, manifest.htmlUrl).pathname}`;
+
 const host = createServer((req, res) => {
   record('host', req);
   const path = new URL(req.url ?? '/', HOST).pathname;
   const headers = { 'Content-Security-Policy': hostCsp, 'Referrer-Policy': 'strict-origin-when-cross-origin' };
   if (path === '/') {
     // Fake value. It must never reach the sandbox.
-    return send(res, 'host/index.html', HTML, { ...headers, 'Set-Cookie': 'host_session=secret; Path=/; SameSite=Lax' });
+    const page = { ...headers, 'Set-Cookie': 'host_session=secret; Path=/; SameSite=Lax' };
+    return send(res, 'host/index.html', HTML, page, { __CE_SANDBOX_URL__: manifest.htmlUrl });
   }
   if (path === '/host.js') return send(res, 'dist/host/host.js', JS, headers);
   res.writeHead(404).end();
-});
-
-const sandbox = createSandboxServer({
-  dir: dir('dist/sandbox'),
-  origin: SANDBOX,
-  allowedOrigins: [HOST],
-  onRequest: (req) => record('sandbox', req),
 });
 
 const fakeHeaders = {
@@ -86,9 +91,9 @@ const fakes = createServer((req, res) => {
   record('fakes', req);
   const path = new URL(req.url ?? '/', FAKES).pathname;
   if (path === '/fake.html') return send(res, 'fake/fake.html', HTML, fakeHeaders);
-  if (path === '/fake.js') return send(res, 'fake/fake.js', JS, fakeHeaders);
-  if (path === '/loose/bootstrap.html') return send(res, 'dist/sandbox/bootstrap.html', HTML, looseHeaders);
-  if (path === '/loose/bootstrap.js') return send(res, 'dist/sandbox/bootstrap.js', JS, looseHeaders);
+  if (path === '/fake.js') return send(res, 'fake/fake.js', JS, fakeHeaders, { __CE_RUNTIME__: manifest.version });
+  if (path === '/loose/') return send(res, built('index.html'), HTML, looseHeaders);
+  if (path === '/loose/bootstrap.js') return send(res, built('bootstrap.js'), JS, looseHeaders);
   res.writeHead(404).end();
 });
 

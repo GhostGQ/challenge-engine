@@ -1,5 +1,6 @@
-// The deployment contract of the sandbox: the exact HTTP headers for bootstrap.html and bootstrap.js.
-// Used by serve.mjs and the e2e server. See README.md and docs/adr/002-js-sandbox.md.
+// The deployment contract of the sandbox: the exact HTTP headers for its files.
+// The CLI writes them into _headers and nginx.conf, `check` compares a deployment with them,
+// and the dev server (apps/sandbox/serve.mjs) sends them. See README.md and docs/DEPLOY_SANDBOX.md.
 
 /** Parses a comma-separated list of exact http(s) origins. Throws on anything else. */
 export function parseOrigins(text) {
@@ -34,8 +35,11 @@ export const PERMISSIONS_POLICY = [
   'serial=()', 'usb=()',
 ].join(', ');
 
+/** Every deployment has its own versioned path, so its files never change and may be cached for good. */
+export const CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
 /**
- * Headers for both sandbox files.
+ * Headers for every file of one deployment.
  * `scriptUrl`: the exact public URL of bootstrap.js. `allowedOrigins`: hosts that may embed the sandbox.
  */
 export function sandboxHeaders({ scriptUrl, allowedOrigins }) {
@@ -65,6 +69,6 @@ export function sandboxHeaders({ scriptUrl, allowedOrigins }) {
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
     'Permissions-Policy': PERMISSIONS_POLICY,
-    'Cache-Control': 'no-store',
+    'Cache-Control': CACHE_CONTROL,
   };
 }

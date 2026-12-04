@@ -1,8 +1,11 @@
 // Test-only fake sandbox. Plays a broken, incompatible or hostile bootstrap. Never part of the sandbox build.
-// ?mode=ready-wire | hello-wire | no-profile | bad-nonce | silent | evil | xss | rogue
+// ?mode=ready-wire | hello-wire | no-profile | bad-nonce | silent | evil | xss | rogue, &runtime=<hello.runtime>
 'use strict';
 (() => {
-  const mode = new URLSearchParams(location.search).get('mode');
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode');
+  // The server puts the release of the real sandbox here: a fake must pass the version check to play its part.
+  const runtime = params.get('runtime') ?? '__CE_RUNTIME__';
   // `rogue` is a stray iframe that is not the runner's: it only announces itself with a bad version.
   if (mode === 'ready-wire' || mode === 'rogue') return window.parent.postMessage({ type: 'ce:ready', wire: 999 }, '*');
 
@@ -51,7 +54,7 @@
     if (event.source !== window.parent || event.ports.length !== 1 || event.data?.type !== 'ce:connect') return;
     const [port] = event.ports;
     const send = (message) => port.postMessage(message);
-    const hello = { type: 'hello', wire: 1, nonce: event.data.nonce, runtime: 'fake', profiles: [{ id: 'js-function', version: 1 }] };
+    const hello = { type: 'hello', wire: 1, nonce: event.data.nonce, runtime, profiles: [{ id: 'js-function', version: 1 }] };
     if (mode === 'hello-wire') hello.wire = 999;
     if (mode === 'no-profile') hello.profiles = [{ id: 'js-function', version: 2 }, { id: 'other', version: 1 }];
     if (mode === 'bad-nonce') hello.nonce = 'not-the-nonce';

@@ -1,8 +1,12 @@
+import { fileURLToPath } from 'node:url';
 import { test as base, expect } from '@playwright/test';
+import { readArtifact } from '../serve.mjs';
 
 export const HOST = 'http://localhost:5321';
 export const FOREIGN_HOST = 'http://127.0.0.1:5321';
 export const SANDBOX = 'http://127.0.0.1:5322';
+/** The one build in e2e/dist/sandbox (`pnpm build:e2e`): its page URL, script URL, release. */
+export const [MANIFEST] = readArtifact(fileURLToPath(new URL('dist/sandbox', import.meta.url))).manifests;
 const PROBE = 'http://127.0.0.1:5324/__admin/requests';
 
 /** Requests seen by the test servers since the start of the test. */

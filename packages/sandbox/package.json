@@ -1,0 +1,55 @@
+{
+  "name": "@challenge-engine/sandbox",
+  "version": "0.1.0",
+  "description": "The sandbox site for @challenge-engine/runner-js: a prebuilt bootstrap and a CLI that makes a versioned, header-checked deployment folder.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GhostGQ/challenge-engine.git",
+    "directory": "packages/sandbox"
+  },
+  "homepage": "https://github.com/GhostGQ/challenge-engine#readme",
+  "bugs": {
+    "url": "https://github.com/GhostGQ/challenge-engine/issues"
+  },
+  "keywords": [
+    "challenge-engine",
+    "coding-challenge",
+    "javascript",
+    "sandbox",
+    "csp"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "bin": {
+    "challenge-engine-sandbox": "./bin/challenge-engine-sandbox.mjs"
+  },
+  "exports": {
+    "./headers": {
+      "types": "./headers.d.mts",
+      "default": "./headers.mjs"
+    }
+  },
+  "files": [
+    "bin",
+    "cli.mjs",
+    "headers.mjs",
+    "headers.d.mts",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@challenge-engine/protocol": "workspace:*",
+    "vite": "^8.4.1"
+  }
+}

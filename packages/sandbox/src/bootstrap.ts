@@ -16,13 +16,14 @@ import HARNESS from './harness.js?raw';
 import ASSERTIONS from './expect.js?raw';
 import { createRun, ENTRY, RUNTIME_MS } from './result.js';
 
-// Set at build time from CE_ALLOWED_ORIGINS and package.json (vite.config.js).
+// Set at build time (vite.config.js). The host list is a placeholder in the template:
+// `challenge-engine-sandbox build` replaces it with the exact origins of one deployment.
 declare const __CE_ALLOWED_ORIGINS__: readonly string[];
 declare const __CE_RUNTIME__: string;
+declare const __CE_PROFILE__: { readonly id: string; readonly version: number };
 
 const ALLOWED_ORIGINS: ReadonlySet<string> = new Set(__CE_ALLOWED_ORIGINS__);
-// The same profile as `jsFunctionProfile` in @challenge-engine/runner-js.
-const PROFILE = { id: 'js-function', version: 1 } as const;
+const PROFILE = __CE_PROFILE__;
 
 /** The run in progress. One at a time: the host never sends a second one. */
 let active: { readonly runId: string; readonly stop: () => void } | null = null;

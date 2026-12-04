@@ -1,5 +1,7 @@
 // b. Origin boundary and no credentials.
-import { expect, FOREIGN_HOST, openHost, requests, SANDBOX, SECURITY, test } from './fixtures.mjs';
+import { expect, FOREIGN_HOST, MANIFEST, openHost, requests, SANDBOX, SECURITY, test } from './fixtures.mjs';
+
+const paths = [MANIFEST.htmlUrl, MANIFEST.scriptUrl].map((url) => new URL(url).pathname);
 
 test('b. the sandbox is opaque and its requests carry no cookie and no referer', SECURITY, async ({ page, context }) => {
   // A cookie on the sandbox site too (SameSite=Lax, the browser default): it must not be sent from the iframe.
@@ -19,7 +21,7 @@ test('b. the sandbox is opaque and its requests carry no cookie and no referer',
   });
   expect(readyOrigins).toEqual(['null']);
 
-  const frame = page.frame({ url: `${SANDBOX}/bootstrap.html` });
+  const frame = page.frame({ url: MANIFEST.htmlUrl });
   const inside = await frame.evaluate(() => {
     let cookie;
     try {
@@ -38,7 +40,7 @@ test('b. the sandbox is opaque and its requests carry no cookie and no referer',
   expect(inside).toEqual({ origin: 'null', cookie: 'SecurityError', storage: 'SecurityError' });
 
   const log = (await requests()).filter((entry) => entry.server === 'sandbox');
-  expect(log.map((entry) => entry.path).sort()).toEqual(['/bootstrap.html', '/bootstrap.js']);
+  expect(log.map((entry) => entry.path).sort()).toEqual([...paths].sort());
   for (const entry of log) expect(entry).toMatchObject({ cookie: null, referer: null });
 });
 
@@ -56,20 +58,20 @@ test('b. a SameSite=None cookie of the sandbox site is not sent either', SECURIT
 });
 
 test('b. the sandbox files have the exact headers', SECURITY, async ({ page }) => {
-  const seen = page.waitForResponse(`${SANDBOX}/bootstrap.html`);
+  const seen = page.waitForResponse(MANIFEST.htmlUrl);
   await openHost(page);
   await page.evaluate(() => window.ce.createJsRunner({ sandboxUrl: window.ce.SANDBOX }).initialize());
   const inBrowser = (await seen).headers()['content-security-policy'];
 
-  for (const path of ['/bootstrap.html', '/bootstrap.js']) {
-    const res = await fetch(`${SANDBOX}${path}`);
+  for (const url of [MANIFEST.htmlUrl, MANIFEST.scriptUrl]) {
+    const res = await fetch(url);
     const csp = res.headers.get('content-security-policy');
     expect(csp).toBe(inBrowser);
     const directives = csp.split('; ');
     expect(directives).toEqual(
       expect.arrayContaining([
         "default-src 'none'",
-        `script-src ${SANDBOX}/bootstrap.js blob:`,
+        `script-src ${MANIFEST.scriptUrl} blob:`,
         'worker-src blob:',
         "connect-src 'none'",
         "frame-src 'none'",
@@ -83,11 +85,11 @@ test('b. the sandbox files have the exact headers', SECURITY, async ({ page }) =
     expect(res.headers.get('referrer-policy')).toBe('no-referrer');
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res.headers.get('permissions-policy')).toContain('camera=()');
-    expect(res.headers.get('cache-control')).toBe('no-store');
+    // A versioned path never changes (ENG-018).
+    expect(res.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
     expect(res.headers.get('access-control-allow-origin')).toBeNull();
   }
-  const other = await fetch(`${SANDBOX}/package.json`);
-  expect(other.status).toBe(404);
+  for (const path of ['/package.json', '/', `${paths[0]}missing.js`]) expect((await fetch(`${SANDBOX}${path}`)).status).toBe(404);
 });
 
 test('b. createJsRunner refuses a sandbox on the host origin or a non-http URL', SECURITY, async ({ page }) => {
@@ -140,7 +142,7 @@ test('b. a host that is not in the allowlist cannot connect', SECURITY, async ({
       // frame-ancestors stops the real sandbox before any script runs.
       real: await attempt(window.ce.SANDBOX),
       // frame-ancestors lets this one in, so only the bootstrap's origin check stops it.
-      loose: await attempt(`${window.ce.FAKES}/loose/bootstrap.html`),
+      loose: await attempt(`${window.ce.FAKES}/loose/`),
     };
   });
   expect(out.real).toMatchObject({ initialized: 'The sandbox did not start in time', readies: [], frames: 0 });

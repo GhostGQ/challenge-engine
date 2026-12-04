@@ -29,4 +29,16 @@ export default defineConfig(
       ),
     },
   },
+  {
+    // SP-05 spike: plain JS for browser, Playwright tests and Node. Only globals are added; rules stay the same.
+    files: ['spikes/sp-05-monaco/**/*.{js,mjs}'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          'URL', 'URLSearchParams', 'console', 'document', 'getComputedStyle', 'location', 'navigator',
+          'performance', 'process', 'requestAnimationFrame', 'setTimeout', 'structuredClone', 'window',
+        ].map((name) => [name, 'readonly']),
+      ),
+    },
+  },
 );

@@ -15,6 +15,7 @@
     "preview": "pnpm build && pnpm --filter playground exec vite preview --open",
     "smoke": "node scripts/smoke.mjs",
     "spike:sp01": "pnpm --filter sp-01-js-worker test",
+    "spike:sp05": "tsc -b && pnpm --filter sp-05-monaco test",
     "release": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm smoke && pnpm -r publish"
   },
   "devDependencies": {

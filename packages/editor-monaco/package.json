@@ -1,6 +1,6 @@
 {
   "name": "@challenge-engine/editor-monaco",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Monaco editor for Challenge Engine: one model per file, every change goes to the controller at once. Browser only, Monaco loads lazily.",
   "license": "MIT",
   "repository": {

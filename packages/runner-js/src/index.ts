@@ -21,7 +21,7 @@ export const jsFunctionProfile = Object.freeze({ id: 'js-function', version: 1 }
  * and not older than this. Keep its major.minor equal to the version of runner-js (a test checks it):
  * when all packages go to 0.2.0, this becomes '0.2.0' and a 0.1.x sandbox is refused.
  */
-export const MIN_SANDBOX_RUNTIME = '0.1.0';
+export const MIN_SANDBOX_RUNTIME = '0.2.0';
 
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
 

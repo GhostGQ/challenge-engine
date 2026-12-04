@@ -10,7 +10,7 @@
 | `packages/react` | Интеграция с React | `ChallengeProvider` и `useChallenge` поверх controller. Готовый экран `ChallengeWorkspace` (`src/workspace.tsx`), `ChallengeEditor` и контракт редактора `EditorAdapter` (`src/editor.tsx`), тексты `enMessages`/`ruMessages` (`src/messages.ts`), стили `styles.css` (классы `ce-*`) |
 | `packages/runner-js` | Runner для JavaScript: iframe sandbox, рукопожатие, канал | Публикуемый, в npm с 0.2.0. Код ученика выполняет sandbox, [README](../packages/runner-js/README.md) |
 | `packages/editor-monaco` | Адаптер редактора Monaco по ADR-008: один редактор, модель на файл, сразу передаёт каждую правку, сброс через правку модели | Публикуемый, в npm с 0.2.0. Без React. Вход `src/index.ts` (`createMonacoEditor`) без Monaco, Monaco грузится лениво из `src/workspace.ts` (`createMonacoWorkspace`, путь `/workspace`). Тесты: `packages/editor-monaco/test` |
-| `packages/sandbox` | Сайт sandbox (`@challenge-engine/sandbox`): `bootstrap` (`src/bootstrap.ts`), harness для worker (`src/harness.js`), проверки `expect` (`src/expect.js`), сборка итога (`src/result.ts`), заголовки (`headers.mjs`), CLI `challenge-engine-sandbox` (`cli.mjs`, `bin/`): `build` и `check` | Публикуемый, выйдет в npm с 0.2.0. Профиль `js-function@1`. [README](../packages/sandbox/README.md), [развёртывание](DEPLOY_SANDBOX.md). Тесты Vitest: `test/` |
+| `packages/sandbox` | Сайт sandbox (`@challenge-engine/sandbox`): `bootstrap` (`src/bootstrap.ts`), harness для worker (`src/harness.js`), проверки `expect` (`src/expect.js`), сборка итога (`src/result.ts`), заголовки (`headers.mjs`), CLI `challenge-engine-sandbox` (`cli.mjs`, `bin/`): `build` и `check` | Публикуемый, в npm с 0.2.0. Профиль `js-function@1`. [README](../packages/sandbox/README.md), [развёртывание](DEPLOY_SANDBOX.md). Тесты Vitest: `test/` |
 | `apps/sandbox` | Стенд sandbox: сервер папки из CLI (`serve.mjs`), тесты Playwright (`e2e/`), поддельные sandbox (`e2e/fake`), проверка развёртывания (`deployed/`) | [README](../apps/sandbox/README.md), `pnpm test:e2e`. Gate безопасности: тесты с тегом `@security` во всех `e2e/*.spec.mjs`, свои проверки в `e2e/security.spec.mjs`, `pnpm test:security`. `pnpm test:deployed` |
 | `apps/playground` | Демо страницы задачи | Описание, редактор (`editor-monaco`) и тесты. Без `VITE_SANDBOX_URL` (GitHub Pages, `pnpm build`) код не запускается, ответ задан сценарием. С ним задачи на JavaScript (`src/js-problems.tsx`: sum, once, debounce, promiseAll) идут в настоящий runner (`pnpm dev`). Тесты Playwright в `e2e/`, эталонные решения только там (`e2e/fixtures.spec.mjs`) |
 | `examples/js-workspace` | Отдельный потребитель пакетов: `ChallengeWorkspace` + Monaco + `runner-js`, две задачи на JavaScript как данные с сервера | Только публичные имена пакетов. `pnpm --filter js-workspace dev`. Тесты Playwright в `e2e/`, эталонные решения только там |
@@ -28,7 +28,7 @@
 | `scripts/smoke.mjs` | Проверка архивов в новом проекте | Запускается через `pnpm smoke` |
 | `docs/RELEASE.md` | Как выпустить пакеты | Заполнено |
 | `docs/DEPLOY_SANDBOX.md` | Как развернуть и проверить sandbox, заголовки, совместимость | Заполнено. Настоящее развёртывание ещё не проверено |
-| `CHANGELOG.md`, `LICENSE` | Изменения и лицензия MIT | Последняя версия в списке: 0.1.0 |
+| `CHANGELOG.md`, `LICENSE` | Изменения и лицензия MIT | Последняя версия в списке: 0.2.0 |
 | `AGENTS.md` | Правила работы | Заполнено |
 | `CLAUDE.md` | Подключает AGENTS.md в Claude Code | Одна строка |
 

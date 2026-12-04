@@ -1,6 +1,6 @@
 {
   "name": "@challenge-engine/protocol",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Message format, limits and validation for Challenge Engine.",
   "license": "MIT",
   "repository": {

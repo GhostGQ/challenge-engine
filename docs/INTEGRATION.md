@@ -45,7 +45,7 @@ pnpm --filter @challenge-engine/protocol pack --pack-destination /path/to/app/ve
 pnpm --filter @challenge-engine/core pack --pack-destination /path/to/app/vendor
 pnpm --filter @challenge-engine/react pack --pack-destination /path/to/app/vendor
 pnpm --filter @challenge-engine/test-utils pack --pack-destination /path/to/app/vendor
-# Для готового экрана с JavaScript (в npm их пока нет):
+# Для готового экрана с JavaScript:
 pnpm --filter @challenge-engine/runner-js pack --pack-destination /path/to/app/vendor
 pnpm --filter @challenge-engine/editor-monaco pack --pack-destination /path/to/app/vendor
 pnpm --filter @challenge-engine/sandbox pack --pack-destination /path/to/app/vendor
@@ -59,15 +59,15 @@ pnpm --filter @challenge-engine/sandbox pack --pack-destination /path/to/app/ven
 
 ```yaml
 overrides:
-  '@challenge-engine/protocol': file:./vendor/challenge-engine-protocol-0.1.0.tgz
-  '@challenge-engine/core': file:./vendor/challenge-engine-core-0.1.0.tgz
+  '@challenge-engine/protocol': file:./vendor/challenge-engine-protocol-0.2.0.tgz
+  '@challenge-engine/core': file:./vendor/challenge-engine-core-0.2.0.tgz
 ```
 
 Затем выполните в своём проекте:
 
 ```sh
-pnpm add ./vendor/challenge-engine-core-0.1.0.tgz ./vendor/challenge-engine-react-0.1.0.tgz
-pnpm add -D vitest ./vendor/challenge-engine-test-utils-0.1.0.tgz
+pnpm add ./vendor/challenge-engine-core-0.2.0.tgz ./vendor/challenge-engine-react-0.2.0.tgz
+pnpm add -D vitest ./vendor/challenge-engine-test-utils-0.2.0.tgz
 ```
 
 Вторая команда нужна, только если пишете runner. Требуется Vitest `^5.1.2`.
@@ -77,8 +77,8 @@ pnpm add -D vitest ./vendor/challenge-engine-test-utils-0.1.0.tgz
 Здесь подсказка не нужна. Перечислите архивы в одной команде:
 
 ```sh
-npm install ./vendor/challenge-engine-protocol-0.1.0.tgz ./vendor/challenge-engine-core-0.1.0.tgz ./vendor/challenge-engine-react-0.1.0.tgz
-npm install -D vitest ./vendor/challenge-engine-test-utils-0.1.0.tgz
+npm install ./vendor/challenge-engine-protocol-0.2.0.tgz ./vendor/challenge-engine-core-0.2.0.tgz ./vendor/challenge-engine-react-0.2.0.tgz
+npm install -D vitest ./vendor/challenge-engine-test-utils-0.2.0.tgz
 ```
 
 ### Обновить пакеты

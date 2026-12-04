@@ -1,0 +1,82 @@
+# Deploys the sandbox to Cloudflare Pages and checks it (docs/DEPLOY_SANDBOX.md).
+# Manual only: every deploy replaces the whole site, so a new build removes the old version folder
+# that SANDBOX_URL may still point to. Secrets: CLOUDFLARE_API_TOKEN (Pages: Edit), CLOUDFLARE_ACCOUNT_ID.
+name: Deploy sandbox
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sandbox-deploy
+  cancel-in-progress: false
+
+env:
+  PROJECT: challenge-engine-sandbox
+  HOST_ORIGIN: https://ghostgq.github.io
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsc -b && pnpm --filter @challenge-engine/sandbox build
+
+      # The *.pages.dev name can get a suffix when the plain one is taken: read it back from the API.
+      - name: Find or create the Pages project
+        id: project
+        run: |
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          if ! body=$(curl -fsS -H "$auth" "$api/$PROJECT"); then
+            curl -fsS -H "$auth" -H 'Content-Type: application/json' \
+              -d "{\"name\":\"$PROJECT\",\"production_branch\":\"main\"}" "$api" > /dev/null
+            body=$(curl -fsS -H "$auth" "$api/$PROJECT")
+          fi
+          echo "origin=https://$(jq -r .result.subdomain <<< "$body")" >> "$GITHUB_OUTPUT"
+
+      - name: Build the site
+        id: site
+        run: |
+          url=$(node packages/sandbox/bin/challenge-engine-sandbox.mjs build \
+            --url "${{ steps.project.outputs.origin }}" --hosts "$HOST_ORIGIN" --out sandbox-site)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          cat sandbox-site/_headers
+
+      - name: Deploy
+        run: npx --yes wrangler@4.162.0 pages deploy sandbox-site --project-name "$PROJECT" --branch main --commit-dirty=true
+
+      - name: Check the deployment
+        env:
+          URL: ${{ steps.site.outputs.url }}
+        run: |
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            node packages/sandbox/bin/challenge-engine-sandbox.mjs check "$URL" --host "$HOST_ORIGIN" && exit 0
+            sleep 10
+          done
+          exit 1
+
+      - run: pnpm --filter sandbox exec playwright install --with-deps chromium firefox webkit
+
+      - name: Browser tests
+        env:
+          CE_SANDBOX_URL: ${{ steps.site.outputs.url }}
+          CE_HOST_ORIGIN: ${{ env.HOST_ORIGIN }}
+        run: pnpm test:deployed
+
+      - name: Summary
+        if: always() && steps.site.outputs.url
+        env:
+          URL: ${{ steps.site.outputs.url }}
+        run: |
+          echo "Sandbox: \`$URL\` (set it as the repository variable SANDBOX_URL)" >> "$GITHUB_STEP_SUMMARY"

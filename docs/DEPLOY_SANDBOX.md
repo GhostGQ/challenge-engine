@@ -50,6 +50,12 @@ Sandbox — отдельный сайт, где `@challenge-engine/runner-js` в
 
 6. Только после этого укажите `sandboxUrl` в приложении. Для demo на GitHub Pages: Settings → Secrets and variables → Actions → Variables → `SANDBOX_URL`, потом запустите workflow Pages.
 
+## Через GitHub Actions
+
+В этом репозитории всё это делает workflow `sandbox-deploy.yml` (Actions → Deploy sandbox → Run workflow). Нужны секреты репозитория `CLOUDFLARE_API_TOKEN` (право Cloudflare Pages: Edit) и `CLOUDFLARE_ACCOUNT_ID`. Workflow создаёт проект `challenge-engine-sandbox`, если его нет, собирает папку для host `https://ghostgq.github.io`, загружает её, запускает `check` и `pnpm test:deployed` в трёх браузерах. Адрес sandbox пишется в итоги запуска.
+
+Workflow каждый раз собирает папку заново, поэтому новое развёртывание убирает старые папки версий. Если адрес в итогах изменился (новая версия или хеш), обновите `SANDBOX_URL`.
+
 ## Что лежит в папке
 
 | Файл | Что это |

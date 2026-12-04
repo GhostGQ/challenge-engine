@@ -26,6 +26,7 @@
 | SP-05 | Monaco и модели файлов | DONE | Стенд `spikes/sp-05-monaco`, [ADR-008](adr/008-editor-monaco.md) принят: Monaco с правилами адаптера |
 | ENG-010 | Sandbox, CSP и канал связи | DONE | [PR 12](https://github.com/GhostGQ/challenge-engine/pull/12), CI прошёл |
 | ENG-011 | Worker и harness | DONE | [PR 13](https://github.com/GhostGQ/challenge-engine/pull/13), CI прошёл. Формат тестов: [ADR-009](adr/009-js-test-format.md) принят |
+| ENG-012 | Проверки и «ожидалось / получено» | REVIEW | `expect` в тестах, ошибка кода ученика даёт `runtime_error`. Дополнение к ADR-009 ждёт согласия |
 
 ## Решённые вопросы
 

@@ -14,6 +14,8 @@ import {
 export const ENTRY = 'solution.js';
 export const MAX_MESSAGE = 500;
 export const MAX_TITLE = 200;
+/** Cap of expected and actual. */
+export const MAX_VALUE = 500;
 
 type Failure = 'infrastructure_error' | 'compile_error' | 'runtime_error';
 
@@ -59,38 +61,82 @@ const broken = (request: ExecutionRequest, durationMs: number) =>
     message: 'The test harness sent an invalid message.',
   });
 
+/** Text bytes of a result, counted like the protocol does: every string value in UTF-8. */
+const encoder = new TextEncoder();
+const bytes = (text: string) => encoder.encode(text).length;
+function textBytes(value: unknown): number {
+  if (typeof value === 'string') return bytes(value);
+  if (!isRecord(value)) return 0;
+  let total = 0;
+  for (const child of Object.values(value)) total += textBytes(child);
+  return total;
+}
+
+/**
+ * Keeps the result within LIMITS.resultBytes. Drops expected and actual, then messages, from the
+ * last tests first. Without them the worst case (100 tests, every id and title at its cap) fits.
+ */
+export function fitResult(result: ExecutionResult): ExecutionResult {
+  let over = textBytes(result) - LIMITS.resultBytes;
+  if (over <= 0) return result;
+  const tests = result.tests.map((test) => ({ ...test }));
+  for (const fields of [['expected', 'actual'], ['message']] as const) {
+    for (let i = tests.length - 1; i >= 0 && over > 0; i--) {
+      const test = tests[i]!;
+      for (const field of fields) {
+        const text = test[field];
+        if (text === undefined) continue;
+        over -= bytes(text);
+        delete test[field];
+      }
+    }
+  }
+  return { ...result, tests, truncated: true };
+}
+
 function testsResult(request: ExecutionRequest, durationMs: number, raw: unknown): ExecutionResult {
   if (!Array.isArray(raw) || raw.length > LIMITS.tests) return broken(request, durationMs);
   const required = request.tests.requiredTestIds;
   const known = new Set([...required, ...(request.tests.optionalTestIds ?? [])]);
   const tests: TestResult[] = [];
   const seen = new Set<string>();
+  const text = (value: unknown) => value === undefined || typeof value === 'string';
   for (const item of raw as unknown[]) {
     if (!isRecord(item)) return broken(request, durationMs);
-    const { id, title, passed, ms, message } = item;
+    const { id, title, passed, phase, ms, message, expected, actual } = item;
     if (typeof id !== 'string' || !known.has(id) || seen.has(id)) return broken(request, durationMs);
     if (typeof title !== 'string' || typeof passed !== 'boolean' || !isDuration(ms)) return broken(request, durationMs);
-    if (message !== undefined && typeof message !== 'string') return broken(request, durationMs);
+    // A passed test checked the answer. A failed one failed an assertion (answer) or threw (runtime).
+    if (phase !== 'answer' && (passed || phase !== 'runtime')) return broken(request, durationMs);
+    if (!text(message) || !text(expected) || !text(actual)) return broken(request, durationMs);
     seen.add(id);
+    const failed = !passed && phase === 'answer';
     tests.push({
       testId: id,
       title: cap(title, MAX_TITLE),
-      phase: 'answer',
+      phase,
       status: passed ? 'passed' : 'failed',
       durationMs: ms,
       ...(!passed && message !== undefined ? { message: cap(message, MAX_MESSAGE) } : {}),
+      ...(failed && expected !== undefined ? { expected: cap(expected, MAX_VALUE) } : {}),
+      ...(failed && actual !== undefined ? { actual: cap(actual, MAX_VALUE) } : {}),
     });
   }
   // A required test that did not run can never give `accepted`.
   if (!required.every((id) => seen.has(id))) return broken(request, durationMs);
-  const passed = new Set(tests.filter((test) => test.status === 'passed').map((test) => test.testId));
-  return {
+  const isRequired = new Set(required);
+  const failedRequired = tests.filter((test) => test.status === 'failed' && isRequired.has(test.testId));
+  // Code that threw outranks a wrong answer. Optional tests never change the status.
+  const threw = failedRequired.find((test) => test.phase === 'runtime');
+  return fitResult({
     ...base(request, durationMs),
-    status: required.every((id) => passed.has(id)) ? 'accepted' : 'wrong_answer',
+    status: threw ? 'runtime_error' : failedRequired.length ? 'wrong_answer' : 'accepted',
     tests,
-    diagnostics: [],
+    diagnostics: threw
+      ? [{ severity: 'error', code: 'test_threw', message: cap(`Test ${threw.testId}: ${threw.message ?? 'threw'}`, MAX_MESSAGE) }]
+      : [],
     incomplete: false,
-  };
+  });
 }
 
 function build(request: ExecutionRequest, durationMs: number, data: unknown): ExecutionResult {

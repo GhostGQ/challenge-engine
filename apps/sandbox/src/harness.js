@@ -42,7 +42,7 @@
 
   self.onmessage = (event) => {
     self.onmessage = null;
-    const { port, solution, tests, requiredTestIds, optionalTestIds } = event.data;
+    const { port, assertions, solution, tests, requiredTestIds, optionalTestIds } = event.data;
     // Bound now: patching MessagePort.prototype later does not reach it, and no one else has the port.
     const send = port.postMessage.bind(port);
     let finished = false;
@@ -92,6 +92,21 @@
     }
 
     async function main() {
+      // The assertions (src/expect.js) load first: they take the builtins before tests and user code run.
+      const assertionsUrl = moduleUrl(assertions);
+      let expect, AssertionError;
+      try {
+        ({ expect, AssertionError } = await import(assertionsUrl));
+      } finally {
+        revokeUrl(assertionsUrl);
+      }
+      const isAssertion = (error) => {
+        try {
+          return error instanceof AssertionError;
+        } catch {
+          return false;
+        }
+      };
       const known = new Set([...requiredTestIds, ...optionalTestIds]);
       const registered = [];
       const ids = new Set();
@@ -103,8 +118,7 @@
         ids.add(id);
         registered.push({ id, title: cap(title), fn });
       };
-      // ENG-012 adds assertion helpers here.
-      const api = Object.freeze({ test });
+      const api = Object.freeze({ test, expect });
 
       for (const file of tests) {
         const url = moduleUrl(file.content);
@@ -139,9 +153,16 @@
         const startedAt = now();
         try {
           await fn({ solution: loaded.solution });
-          results.push({ id, title, passed: true, ms: now() - startedAt });
+          results.push({ id, title, passed: true, phase: 'answer', ms: now() - startedAt });
         } catch (error) {
-          results.push({ id, title, passed: false, ms: now() - startedAt, message: describe(error) });
+          const ms = now() - startedAt;
+          if (isAssertion(error)) {
+            const { message, expected, actual } = error;
+            results.push({ id, title, passed: false, phase: 'answer', ms, message: cap(message), expected, actual });
+          } else {
+            // Not an assertion: the code (the solution or the test itself) threw.
+            results.push({ id, title, passed: false, phase: 'runtime', ms, message: `Uncaught ${describe(error)}` });
+          }
         }
       }
       finish({ type: 'done', tests: results });

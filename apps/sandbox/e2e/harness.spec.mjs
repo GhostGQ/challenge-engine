@@ -1,4 +1,4 @@
-// ENG-011: the real harness in the real sandbox build, through core and runner-js on the host page.
+// ENG-011 and ENG-012: the real harness in the real sandbox build, through core and runner-js on the host page.
 import { expect, openHost, requests, test } from './fixtures.mjs';
 
 /** A test bundle. `files` maps a path to the test file source. */
@@ -31,13 +31,12 @@ async function run(page, content, limits) {
 
 const SUM_TESTS = bundle(
   {
-    'tests/sum.test.js': `export default ({ test }) => {
+    'tests/sum.test.js': `export default ({ test, expect }) => {
       test('t1', 'sum(2, 3) is 5', ({ solution }) => {
-        const got = solution.sum(2, 3);
-        if (got !== 5) throw new Error('expected 5, got ' + got);
+        expect(solution.sum(2, 3)).toBe(5);
       });
       test('t2', 'sum(0, 0) is 0', ({ solution }) => {
-        if (solution.sum(0, 0) !== 0) throw new Error('expected 0');
+        expect(solution.sum(0, 0)).toBe(0);
       });
     };`,
   },
@@ -87,7 +86,7 @@ test('b. an async export with timers and promises passes', async ({ page }) => {
   expect(out.result.tests.map((item) => item.status)).toEqual(['passed', 'passed']);
 });
 
-test('c. a wrong implementation gives wrong_answer with the message of the failed test', async ({ page }) => {
+test('c. a wrong implementation gives wrong_answer with expected and actual of the failed assertion', async ({ page }) => {
   await openHost(page);
   const out = await run(page, { solution: 'export function sum(a, b) { return a - b; }', tests: SUM_TESTS });
   expect(out.result).toMatchObject({
@@ -95,7 +94,7 @@ test('c. a wrong implementation gives wrong_answer with the message of the faile
     incomplete: false,
     diagnostics: [],
     tests: [
-      { testId: 't1', status: 'failed', message: 'Error: expected 5, got -1' },
+      { testId: 't1', phase: 'answer', status: 'failed', message: 'toBe: the values are not the same (Object.is)', expected: '5', actual: '-1' },
       { testId: 't2', status: 'passed' },
     ],
   });
@@ -122,7 +121,7 @@ test('d. a failed optional test does not block accepted', async ({ page }) => {
     incomplete: false,
     tests: [
       { testId: 't1', status: 'passed' },
-      { testId: 't2', status: 'failed', message: 'Error: optional fails' },
+      { testId: 't2', phase: 'runtime', status: 'failed', message: 'Uncaught Error: optional fails' },
     ],
   });
 });
@@ -161,7 +160,7 @@ test('f. a top-level throw and a rejected top-level await give runtime_error', a
   }
 });
 
-test('g. a rejected Promise inside a test fails that test only', async ({ page }) => {
+test('g. a rejected Promise inside a test fails that test in phase runtime: runtime_error', async ({ page }) => {
   await openHost(page);
   const out = await run(page, {
     solution: `
@@ -180,12 +179,13 @@ test('g. a rejected Promise inside a test fails that test only', async ({ page }
     ),
   });
   expect(out.result).toMatchObject({
-    status: 'wrong_answer',
+    status: 'runtime_error',
     incomplete: false,
+    diagnostics: [{ severity: 'error', code: 'test_threw', message: 'Test t1: Uncaught Error: nope' }],
     tests: [
-      { testId: 't1', status: 'failed', message: 'Error: nope' },
-      { testId: 't2', status: 'failed', message: 'TypeError: rejected' },
-      { testId: 't3', status: 'passed' },
+      { testId: 't1', phase: 'runtime', status: 'failed', message: 'Uncaught Error: nope' },
+      { testId: 't2', phase: 'runtime', status: 'failed', message: 'Uncaught TypeError: rejected' },
+      { testId: 't3', phase: 'answer', status: 'passed' },
     ],
   });
 });
@@ -387,10 +387,11 @@ test('m. user code cannot reach the network', async ({ page }) => {
       ['t1'],
     ),
   });
-  expect(out.result.status).toBe('wrong_answer');
+  // The test throws on purpose to carry the text out: phase runtime.
+  expect(out.result.status).toBe('runtime_error');
   const message = out.result.tests[0].message;
-  // "Error: fetch:<name> import:<name> importScripts:<name> xhr:<name>", error names differ by browser.
-  expect(message).toMatch(/^Error: fetch:\w+ import:\w+ importScripts:\w+ xhr:\w+$/);
+  // "Uncaught Error: fetch:<name> import:<name> importScripts:<name> xhr:<name>", error names differ by browser.
+  expect(message).toMatch(/^Uncaught Error: fetch:\w+ import:\w+ importScripts:\w+ xhr:\w+$/);
   expect(message).not.toContain(':ok');
 
   // A static remote import stops the module before any of its code runs.
@@ -444,4 +445,197 @@ test('o. diagnostics from user code are shown as text', async ({ page }) => {
   // The sandbox iframe served only its two files.
   const log = (await requests()).filter((entry) => entry.server === 'sandbox');
   expect(new Set(log.map((entry) => entry.path))).toEqual(new Set(['/bootstrap.html', '/bootstrap.js']));
+});
+
+// ENG-012: assertions.
+
+/** One test file `tests/a.test.js` with `body` inside `({ test, expect }) => { ... }`. */
+const assertions = (body, required, optional) =>
+  bundle({ 'tests/a.test.js': `export default ({ test, expect }) => {\n${body}\n};` }, required, optional);
+
+test('p. toEqual passes and fails; expected and actual reach the host page as text', async ({ page }) => {
+  await openHost(page);
+  const html = '<img src=x onerror="window.__xss=1">';
+  const out = await run(page, {
+    solution: `export const pairs = () => [{ a: 1, b: [1, 2] }, new Map([['k', new Set([1])]])];
+      export const label = () => ${JSON.stringify(html)};`,
+    tests: assertions(
+      `test('t1', 'equal', ({ solution }) => {
+        expect(solution.pairs()).toEqual([{ b: [1, 2], a: 1 }, new Map([['k', new Set([1])]])]);
+      });
+      test('t2', 'not equal', ({ solution }) => {
+        expect(solution.pairs()[0]).toEqual({ a: 1, b: [1, 3] });
+      });
+      test('t3', 'html as text', ({ solution }) => { expect(solution.label()).toBe('safe'); });`,
+      ['t1', 't2', 't3'],
+    ),
+  });
+  expect(out.result).toMatchObject({
+    status: 'wrong_answer',
+    diagnostics: [],
+    tests: [
+      { testId: 't1', status: 'passed' },
+      { testId: 't2', phase: 'answer', status: 'failed', message: 'toEqual: the values are not equal', expected: '{ a: 1, b: [1, 3] }', actual: '{ a: 1, b: [1, 2] }' },
+      { testId: 't3', phase: 'answer', status: 'failed', expected: '"safe"', actual: JSON.stringify(html) },
+    ],
+  });
+  await expect(page.locator('#tests')).toContainText('t2 [answer] toEqual: the values are not equal | expected: { a: 1, b: [1, 3] } | actual: { a: 1, b: [1, 2] }');
+  await expect(page.locator('#tests')).toContainText(`actual: ${JSON.stringify(html)}`);
+  expect(await page.locator('#tests img').count()).toBe(0);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});
+
+test('q. toThrow: any error, message part, RegExp, class and .not', async ({ page }) => {
+  await openHost(page);
+  const out = await run(page, {
+    solution: `export function parse(text) { if (!text) throw new RangeError('empty input'); return text.length; }`,
+    tests: assertions(
+      `test('t1', 'throws', ({ solution }) => {
+        expect(() => solution.parse('')).toThrow();
+        expect(() => solution.parse('')).toThrow('empty');
+        expect(() => solution.parse('')).toThrow(/^empty/);
+        expect(() => solution.parse('')).toThrow(RangeError);
+        expect(() => solution.parse('x')).not.toThrow();
+      });
+      test('t2', 'wrong class', ({ solution }) => { expect(() => solution.parse('')).toThrow(TypeError); });
+      test('t3', 'does not throw', ({ solution }) => { expect(() => solution.parse('x')).toThrow('empty'); });`,
+      ['t1', 't2', 't3'],
+    ),
+  });
+  expect(out.result).toMatchObject({
+    status: 'wrong_answer',
+    tests: [
+      { testId: 't1', status: 'passed' },
+      { testId: 't2', phase: 'answer', status: 'failed', expected: 'an instance of [Function TypeError]', actual: 'RangeError: empty input' },
+      { testId: 't3', phase: 'answer', status: 'failed', message: 'toThrow: the function did not throw', expected: 'an error with a message containing "empty"', actual: 'no error' },
+    ],
+  });
+});
+
+test('r. async: resolves and rejects', async ({ page }) => {
+  await openHost(page);
+  const out = await run(page, {
+    solution: `
+      const later = (fn) => new Promise((resolve) => setTimeout(resolve, 10)).then(fn);
+      export const load = (id) => later(() => { if (id < 0) throw new RangeError('bad id ' + id); return { id }; });`,
+    tests: assertions(
+      `test('t1', 'resolves', async ({ solution }) => { await expect(solution.load(1)).resolves.toEqual({ id: 1 }); });
+      test('t2', 'rejects', async ({ solution }) => {
+        await expect(solution.load(-1)).rejects.toThrow('bad id');
+        await expect(solution.load(-1)).rejects.toThrow(RangeError);
+      });
+      test('t3', 'resolves but expected to reject', async ({ solution }) => { await expect(solution.load(1)).rejects.toThrow(); });
+      test('t4', 'rejects but expected to resolve', async ({ solution }) => { await expect(solution.load(-1)).resolves.toEqual({ id: -1 }); });`,
+      ['t1', 't2', 't3', 't4'],
+    ),
+  });
+  expect(out.result).toMatchObject({
+    status: 'wrong_answer',
+    tests: [
+      { testId: 't1', status: 'passed' },
+      { testId: 't2', status: 'passed' },
+      { testId: 't3', phase: 'answer', status: 'failed', expected: 'a rejected promise', actual: '{ id: 1 }' },
+      { testId: 't4', phase: 'answer', status: 'failed', expected: 'a resolved promise', actual: 'RangeError: bad id -1' },
+    ],
+  });
+});
+
+test('s. the mutation recipe catches a solution that changes its input; this is checked too', async ({ page }) => {
+  await openHost(page);
+  const tests = assertions(
+    `test('t1', 'does not change the input', ({ solution }) => {
+      const input = [3, 1, 2];
+      const copy = structuredClone(input);
+      expect(solution.sortCopy(input)).toEqual([1, 2, 3]);
+      expect(input).toEqual(copy);
+    });
+    test('t2', 'uses this', ({ solution }) => {
+      const counter = { step: 2, add: solution.add };
+      expect(counter.add(1)).toBe(3);
+    });`,
+    ['t1', 't2'],
+  );
+  const good = await run(page, {
+    solution: 'export const sortCopy = (list) => [...list].sort((a, b) => a - b);\nexport function add(x) { return x + this.step; }',
+    tests,
+  });
+  expect(good.result.status).toBe('accepted');
+  const bad = await run(page, {
+    solution: 'export const sortCopy = (list) => list.sort((a, b) => a - b);\nexport const add = (x) => x + 2;',
+    tests,
+  });
+  expect(bad.result).toMatchObject({
+    status: 'wrong_answer',
+    tests: [
+      { testId: 't1', phase: 'answer', status: 'failed', expected: '[3, 1, 2]', actual: '[1, 2, 3]' },
+      { testId: 't2', status: 'passed' },
+    ],
+  });
+  // An arrow function ignores this: with another step the check fails.
+  const context = await run(page, {
+    solution: 'export const sortCopy = (list) => [...list].sort((a, b) => a - b);\nexport const add = (x) => x + 2;',
+    tests: assertions(
+      `test('t1', 'uses this', ({ solution }) => {
+        expect(({ step: 5, add: solution.add }).add(1)).toBe(6);
+      });`,
+      ['t1'],
+    ),
+  });
+  expect(context.result).toMatchObject({ status: 'wrong_answer', tests: [{ testId: 't1', expected: '6', actual: '3' }] });
+});
+
+test('t. a TypeError from the solution inside a test: runtime_error, phase runtime; optional keeps accepted', async ({ page }) => {
+  await openHost(page);
+  const solution = 'export const first = (list) => list[0].name;';
+  const body = `test('t1', 'works', ({ solution }) => { expect(solution.first([{ name: 'a' }])).toBe('a'); });
+    test('t2', 'empty list', ({ solution }) => { expect(solution.first([])).toBe(undefined); });`;
+  const required = await run(page, { solution, tests: assertions(body, ['t1', 't2']) });
+  expect(required.result).toMatchObject({
+    status: 'runtime_error',
+    incomplete: false,
+    diagnostics: [{ severity: 'error', code: 'test_threw' }],
+    tests: [
+      { testId: 't1', phase: 'answer', status: 'passed' },
+      { testId: 't2', phase: 'runtime', status: 'failed' },
+    ],
+  });
+  expect(required.result.tests[1].message).toMatch(/^Uncaught TypeError: /);
+  expect(required.result.tests[1]).not.toHaveProperty('expected');
+  expect(required.result.diagnostics[0].message).toMatch(/^Test t2: Uncaught TypeError: /);
+  await expect(page.locator('#tests')).toContainText('t2 [runtime] Uncaught TypeError: ');
+
+  const optional = await run(page, { solution, tests: assertions(body, ['t1'], ['t2']) });
+  expect(optional.result).toMatchObject({
+    status: 'accepted',
+    diagnostics: [],
+    tests: [{ testId: 't1', status: 'passed' }, { testId: 't2', phase: 'runtime', status: 'failed' }],
+  });
+});
+
+test('u. formatting does not call getters; cycles show [Circular]; huge values are capped', async ({ page }) => {
+  await openHost(page);
+  const out = await run(page, {
+    solution: `
+      export const tricky = () => ({
+        x: 1,
+        get secret() { self.getterCalls = (self.getterCalls ?? 0) + 1; return 2; },
+        toJSON() { self.getterCalls = (self.getterCalls ?? 0) + 1; return 'json'; },
+      });
+      export const cycle = () => { const node = { name: 'n' }; node.self = node; return node; };
+      export const huge = () => Array.from({ length: 1000 }, (_, i) => 'item ' + i + ' ' + 'x'.repeat(10_000));`,
+    tests: assertions(
+      `test('t1', 'getter', ({ solution }) => { expect(solution.tricky()).toEqual({ x: 1 }); });
+      test('t2', 'getter was not called', () => { expect(self.getterCalls ?? 0).toBe(0); });
+      test('t3', 'cycle', ({ solution }) => { expect(solution.cycle()).toEqual({ name: 'n' }); });
+      test('t4', 'huge', ({ solution }) => { expect(solution.huge()).toEqual([]); });`,
+      ['t1', 't2', 't3', 't4'],
+    ),
+  });
+  const [getter, called, cycle, huge] = out.result.tests;
+  expect(getter).toMatchObject({ status: 'failed', expected: '{ x: 1 }', actual: '{ x: 1, secret: [Getter], toJSON: [Function toJSON] }' });
+  expect(called).toMatchObject({ status: 'passed' });
+  expect(cycle).toMatchObject({ status: 'failed', actual: "{ name: \"n\", self: [Circular] }" });
+  // The formatter stops at 1000 characters, the result keeps 500.
+  expect(huge.actual).toHaveLength(500);
+  expect(huge.actual).toMatch(/^\["item 0 x+…$/);
 });

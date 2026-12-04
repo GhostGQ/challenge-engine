@@ -29,7 +29,7 @@
 | ENG-012 | Проверки и «ожидалось / получено» | DONE | [PR 14](https://github.com/GhostGQ/challenge-engine/pull/14), CI прошёл |
 | ENG-013 | Логи, ошибки и срок | DONE | [PR 15](https://github.com/GhostGQ/challenge-engine/pull/15), CI прошёл |
 | ENG-014 | Редактор Monaco, снимок, запуск, отмена, сброс | DONE | [PR 16](https://github.com/GhostGQ/challenge-engine/pull/16), CI прошёл |
-| ENG-015 | Задачи на JS и e2e | REVIEW | `sum`, `once`, `debounce`, `promiseAll` в playground. E2E: accepted, wrong_answer, runtime_error, compile_error, срок и повторный запуск |
+| ENG-015 | Задачи на JS и e2e | DONE | [PR 17](https://github.com/GhostGQ/challenge-engine/pull/17), CI прошёл |
 
 ## Решённые вопросы
 

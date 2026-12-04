@@ -1,7 +1,7 @@
 // a. handshake and the end-to-end path; c. source and nonce checks; d. version and profile mismatch.
 import { expect, openHost, test } from './fixtures.mjs';
 
-test('a. handshake works and a run ends with an honest infrastructure_error', async ({ page }) => {
+test('a. handshake works and runs end to end through the real harness', async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(async () => {
     const runner = window.ce.createJsRunner({ sandboxUrl: window.ce.SANDBOX });
@@ -26,18 +26,17 @@ test('a. handshake works and a run ends with an honest infrastructure_error', as
   });
   for (const result of [out.first, out.second]) {
     expect(result).toMatchObject({
-      status: 'infrastructure_error',
+      status: 'accepted',
       trust: 'client_reported',
-      incomplete: true,
-      tests: [],
+      incomplete: false,
+      truncated: false,
+      tests: [{ testId: 't1', title: 'sum(2, 3) is 5', phase: 'answer', status: 'passed' }],
       logs: [],
-      diagnostics: [{ severity: 'error', code: 'harness_unavailable' }],
+      diagnostics: [],
     });
   }
   expect(out).toMatchObject({ framesAfterInit: 1, results: 2, runners: 1, errors: [], framesAfterRuns: 1, framesAfterDispose: 0 });
-  await expect(page.locator('#status')).toHaveText(
-    'infrastructure_error: The JS harness is not available yet (ENG-011). The code was not run.',
-  );
+  await expect(page.locator('#status')).toHaveText('accepted:');
 });
 
 test('c. a fake ce:ready from another window or iframe is ignored', async ({ page }) => {
@@ -56,7 +55,7 @@ test('c. a fake ce:ready from another window or iframe is ignored', async ({ pag
     await runner.dispose();
     return { initialized, status: result.status };
   });
-  expect(out).toEqual({ initialized: 'ok', status: 'infrastructure_error' });
+  expect(out).toEqual({ initialized: 'ok', status: 'accepted' });
 });
 
 test('c. a hello with a wrong nonce rejects initialize', async ({ page }) => {
@@ -153,7 +152,7 @@ test('c. the bootstrap answers only the first valid connect from its parent', as
   });
   expect(out.second).toBeNull();
   expect(out.run).toMatchObject({ badRequest: null, otherProfile: null, unknownType: null, cancel: null });
-  expect(out.run.valid).toMatchObject({ type: 'result', result: { runId: 'manual-run', status: 'infrastructure_error' } });
+  expect(out.run.valid).toMatchObject({ type: 'event', event: { type: 'phase', runId: 'manual-run', phase: 'running' } });
 });
 
 for (const mode of ['ready-wire', 'hello-wire', 'no-profile']) {

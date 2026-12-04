@@ -5,25 +5,35 @@ import { createJsRunner, jsFunctionProfile } from '@challenge-engine/runner-js';
 const SANDBOX = 'http://127.0.0.1:5322/bootstrap.html';
 const FAKES = 'http://127.0.0.1:5323';
 
-const challenge = {
-  id: 'e2e',
-  revision: 1,
-  profile: jsFunctionProfile,
-  starterFiles: [{ path: 'solution.js', content: 'export default (a, b) => a + b;' }],
-  editablePaths: ['solution.js'],
-  tests: { id: 'e2e-tests', files: [{ path: 'tests/sum.test.js', content: '' }], requiredTestIds: ['t1'] },
-};
+const SUM_TEST = `export default ({ test }) => {
+  test('t1', 'sum(2, 3) is 5', ({ solution }) => {
+    if (solution.default(2, 3) !== 5) throw new Error('expected 5');
+  });
+};`;
 
-function request(runId = 'run-1') {
+/** The default challenge passes. `content` replaces the solution and the test bundle. */
+function challenge(content = {}) {
+  return {
+    id: 'e2e',
+    revision: 1,
+    profile: jsFunctionProfile,
+    starterFiles: [{ path: 'solution.js', content: content.solution ?? 'export default (a, b) => a + b;' }],
+    editablePaths: ['solution.js'],
+    tests: content.tests ?? { id: 'e2e-tests', files: [{ path: 'tests/sum.test.js', content: SUM_TEST }], requiredTestIds: ['t1'] },
+  };
+}
+
+function request(runId = 'run-1', content = {}) {
+  const { id, revision, starterFiles, tests } = challenge(content);
   return {
     protocolVersion: 1,
     runId,
-    challengeId: challenge.id,
-    revision: challenge.revision,
+    challengeId: id,
+    revision,
     executionProfileId: jsFunctionProfile.id,
     executionProfileVersion: jsFunctionProfile.version,
-    files: challenge.starterFiles,
-    tests: challenge.tests,
+    files: content.files ?? starterFiles,
+    tests,
   };
 }
 
@@ -43,7 +53,7 @@ function show(state) {
 }
 
 /** Each new runner takes the next URL; the last one repeats. */
-function controller(urls, limits = { initMs: 5000, totalMs: 5000 }) {
+function controller(urls, limits = { initMs: 5000, totalMs: 5000 }, content = {}) {
   let created = 0;
   const results = [];
   const errors = [];
@@ -55,7 +65,7 @@ function controller(urls, limits = { initMs: 5000, totalMs: 5000 }) {
     },
   ]);
   const instance = createChallengeController({
-    challenge,
+    challenge: challenge(content),
     registry,
     onResult: (result) => results.push(result),
     onError: (error) => errors.push(String(error)),

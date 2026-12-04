@@ -43,9 +43,9 @@ export function sandboxHeaders({ scriptUrl, allowedOrigins }) {
   const csp = [
     "default-src 'none'",
     // The exact file, not 'self': with 'self' user code could import() any file of the sandbox origin.
-    // ENG-011 adds blob: here and in worker-src for the disposable worker.
-    `script-src ${checkScriptUrl(scriptUrl)}`,
-    "worker-src 'none'",
+    // blob: is for the disposable worker and the modules of the run (harness, solution, tests).
+    `script-src ${checkScriptUrl(scriptUrl)} blob:`,
+    'worker-src blob:',
     "connect-src 'none'",
     "img-src 'none'",
     "style-src 'none'",

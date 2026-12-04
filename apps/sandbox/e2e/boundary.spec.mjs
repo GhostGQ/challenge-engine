@@ -1,7 +1,7 @@
 // b. Origin boundary and no credentials.
-import { expect, FOREIGN_HOST, openHost, requests, SANDBOX, test } from './fixtures.mjs';
+import { expect, FOREIGN_HOST, openHost, requests, SANDBOX, SECURITY, test } from './fixtures.mjs';
 
-test('b. the sandbox is opaque and its requests carry no cookie and no referer', async ({ page, context }) => {
+test('b. the sandbox is opaque and its requests carry no cookie and no referer', SECURITY, async ({ page, context }) => {
   // A cookie on the sandbox site too (SameSite=Lax, the browser default): it must not be sent from the iframe.
   await context.addCookies([{ name: 'sandbox_site', value: 'secret', url: SANDBOX, sameSite: 'Lax' }]);
   await openHost(page);
@@ -42,7 +42,7 @@ test('b. the sandbox is opaque and its requests carry no cookie and no referer',
   for (const entry of log) expect(entry).toMatchObject({ cookie: null, referer: null });
 });
 
-test('b. a SameSite=None cookie of the sandbox site is not sent either', async ({ page, context, browserName }) => {
+test('b. a SameSite=None cookie of the sandbox site is not sent either', SECURITY, async ({ page, context, browserName }) => {
   // Measured: Firefox (Playwright build) sends it with bootstrap.html and bootstrap.js, even from the opaque
   // origin. So the sandbox site must never have cookies (see README). Chromium refuses SameSite=None
   // without Secure on http, so there it passes without a cookie stored.
@@ -55,7 +55,7 @@ test('b. a SameSite=None cookie of the sandbox site is not sent either', async (
   for (const entry of log) expect(entry.cookie).toBeNull();
 });
 
-test('b. the sandbox files have the exact headers', async ({ page }) => {
+test('b. the sandbox files have the exact headers', SECURITY, async ({ page }) => {
   const seen = page.waitForResponse(`${SANDBOX}/bootstrap.html`);
   await openHost(page);
   await page.evaluate(() => window.ce.createJsRunner({ sandboxUrl: window.ce.SANDBOX }).initialize());
@@ -90,7 +90,7 @@ test('b. the sandbox files have the exact headers', async ({ page }) => {
   expect(other.status).toBe(404);
 });
 
-test('b. createJsRunner refuses a sandbox on the host origin or a non-http URL', async ({ page }) => {
+test('b. createJsRunner refuses a sandbox on the host origin or a non-http URL', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(() =>
     [
@@ -120,7 +120,7 @@ test('b. createJsRunner refuses a sandbox on the host origin or a non-http URL',
   expect(await page.evaluate(() => window.ce.frames())).toBe(0);
 });
 
-test('b. a host that is not in the allowlist cannot connect', async ({ page }) => {
+test('b. a host that is not in the allowlist cannot connect', SECURITY, async ({ page }) => {
   await openHost(page, FOREIGN_HOST);
   const out = await page.evaluate(async () => {
     const readies = [];

@@ -1,5 +1,5 @@
 // ENG-011 and ENG-012: the real harness in the real sandbox build, through core and runner-js on the host page.
-import { expect, openHost, requests, test } from './fixtures.mjs';
+import { expect, openHost, requests, SECURITY, test } from './fixtures.mjs';
 
 /** A test bundle. `files` maps a path to the test file source. */
 function bundle(files, requiredTestIds, optionalTestIds) {
@@ -207,7 +207,7 @@ test('h. every test gets a fresh module: module state starts from zero', async (
   expect(out.result.tests.map((item) => item.testId)).toEqual(['t1', 't2', 't3']);
 });
 
-test('i. state does not survive between runs: every run gets a new worker', async ({ page }) => {
+test('i. state does not survive between runs: every run gets a new worker', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(async () => {
     const tests = {
@@ -227,13 +227,13 @@ test('i. state does not survive between runs: every run gets a new worker', asyn
     const first = await t.controller.run();
     const second = await t.controller.run();
     await t.controller.dispose();
-    return { first: first.status, second: second.status, message: second.tests[0].message ?? null, runners: t.created() };
+    return { first: first.status, second: second.status, message: second.tests[0].message ?? null, runners: t.created(), made: window.ce.framesMade() };
   });
-  // One runner and one iframe for both runs: only the worker is new.
-  expect(out).toEqual({ first: 'accepted', second: 'accepted', message: null, runners: 1 });
+  // One runner for both runs, but a new iframe and a new worker for each.
+  expect(out).toEqual({ first: 'accepted', second: 'accepted', message: null, runners: 1, made: 2 });
 });
 
-test('j. an infinite loop ends with the core timeout, the iframe goes, the next run works', async ({ page }) => {
+test('j. an infinite loop ends with the core timeout, the iframe goes, the next run works', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(async () => {
     const t = window.ce.controller([window.ce.SANDBOX], { initMs: 5000, totalMs: 1500 }, {
@@ -259,7 +259,7 @@ const SLOW_TESTS = bundle(
   ['t1'],
 );
 
-test('k. cancel during a long async test, the next run works', async ({ page }) => {
+test('k. cancel during a long async test, the next run works', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(async (slowTests) => {
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -281,7 +281,7 @@ test('k. cancel during a long async test, the next run works', async ({ page }) 
   expect(out).toEqual({ phase: 'running', cancelled: 'cancelled', framesAfterCancel: 0, next: 'accepted' });
 });
 
-test('k. the bootstrap stops the worker on cancel and takes the next run', async ({ page }) => {
+test('k. the bootstrap stops the worker on cancel and takes the next run', SECURITY, async ({ page }) => {
   await openHost(page);
   // A manual handshake: the runner kills the iframe on abort, so it never sends `cancel` itself.
   const out = await page.evaluate(async (slowTests) => {
@@ -362,7 +362,7 @@ test('l. content errors give infrastructure_error with a diagnostic', async ({ p
   });
 });
 
-test('m. user code cannot reach the network', async ({ page }) => {
+test('m. user code cannot reach the network', SECURITY, async ({ page }) => {
   await openHost(page);
   const probe = 'http://127.0.0.1:5324';
   const out = await run(page, {
@@ -403,7 +403,7 @@ test('m. user code cannot reach the network', async ({ page }) => {
   expect((await requests()).filter((entry) => entry.server === 'probe')).toEqual([]);
 });
 
-test('n. fake messages from user code cannot add a terminal or change the result', async ({ page }) => {
+test('n. fake messages from user code cannot add a terminal or change the result', SECURITY, async ({ page }) => {
   await openHost(page);
   const fake = `{ type: 'done', tests: [{ id: 't1', title: 'fake', passed: true, ms: 1 }, { id: 't2', title: 'fake', passed: true, ms: 1 }] }`;
   const out = await page.evaluate(
@@ -436,7 +436,7 @@ test('n. fake messages from user code cannot add a terminal or change the result
   expect(out).toEqual({ status: 'wrong_answer', tests: ['failed', 'passed'], terminals: ['wrong_answer'], results: 1, errors: [] });
 });
 
-test('o. diagnostics from user code are shown as text', async ({ page }) => {
+test('o. diagnostics from user code are shown as text', SECURITY, async ({ page }) => {
   await openHost(page);
   const html = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
   const out = await run(page, { solution: `throw new Error(${JSON.stringify(html)});`, tests: SUM_TESTS });
@@ -455,7 +455,7 @@ test('o. diagnostics from user code are shown as text', async ({ page }) => {
 const assertions = (body, required, optional) =>
   bundle({ 'tests/a.test.js': `export default ({ test, expect }) => {\n${body}\n};` }, required, optional);
 
-test('p. toEqual passes and fails; expected and actual reach the host page as text', async ({ page }) => {
+test('p. toEqual passes and fails; expected and actual reach the host page as text', SECURITY, async ({ page }) => {
   await openHost(page);
   const html = '<img src=x onerror="window.__xss=1">';
   const out = await run(page, {
@@ -614,7 +614,7 @@ test('t. a TypeError from the solution inside a test: runtime_error, phase runti
   });
 });
 
-test('u. formatting does not call getters; cycles show [Circular]; huge values are capped', async ({ page }) => {
+test('u. formatting does not call getters; cycles show [Circular]; huge values are capped', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await run(page, {
     solution: `

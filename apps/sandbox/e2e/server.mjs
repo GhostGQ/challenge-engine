@@ -102,6 +102,11 @@ const probe = createServer((req, res) => {
   record('probe', req);
   res.writeHead(404).end();
 });
+// A WebSocket handshake never reaches the request handler: log it too.
+probe.on('upgrade', (req, socket) => {
+  record('probe', req);
+  socket.destroy();
+});
 
 // No host argument: Node listens dual-stack, so both localhost and 127.0.0.1 reach every server.
 host.listen(PORTS.host);

@@ -49,8 +49,9 @@ function newNonce(): string {
 }
 
 /**
- * One runner owns one iframe. After an abort or `dispose` the iframe is gone and the runner is
- * finished: the core creates a new one for the next run.
+ * Every run gets its own iframe and handshake: no sandbox document serves two runs (ADR-002, ENG-016).
+ * `initialize` makes the frame for the first run; the frame goes with the result of its run.
+ * After an abort or `dispose` the runner is finished: the core creates a new one for the next run.
  */
 export function createJsRunner(options: JsRunnerOptions): ChallengeRunner {
   const sandboxUrl = checkSandboxUrl(options.sandboxUrl);
@@ -60,16 +61,15 @@ export function createJsRunner(options: JsRunnerOptions): ChallengeRunner {
   let iframe: HTMLIFrameElement | null = null;
   let port: MessagePort | null = null;
   let onWindowMessage: ((event: MessageEvent) => void) | null = null;
-  let initializing: Promise<void> | null = null;
+  /** The handshake of the next frame: pending, or done and waiting for its run. */
+  let connecting: Promise<void> | null = null;
   let failInit: ((error: Error) => void) | null = null;
-  let connected = false;
+  let initialized = false;
   let finished = false;
   let current: ActiveRun | null = null;
 
-  /** Destroys the sandbox physically and settles whatever is pending. Final. */
-  function kill(reason: string): void {
-    finished = true;
-    connected = false;
+  /** Removes the frame and its channel. The runner itself stays usable. */
+  function drop(): void {
     if (onWindowMessage) window.removeEventListener('message', onWindowMessage);
     onWindowMessage = null;
     if (port) {
@@ -79,6 +79,13 @@ export function createJsRunner(options: JsRunnerOptions): ChallengeRunner {
     }
     iframe?.remove();
     iframe = null;
+    connecting = null;
+  }
+
+  /** Destroys the sandbox physically and settles whatever is pending. Final. */
+  function kill(reason: string): void {
+    finished = true;
+    drop();
     const error = new Error(reason);
     failInit?.(error);
     const run = current;
@@ -96,8 +103,9 @@ export function createJsRunner(options: JsRunnerOptions): ChallengeRunner {
     run.resolve(parsed.value.result);
   }
 
-  function initialize(): Promise<void> {
-    initializing ??= new Promise<void>((resolve, reject) => {
+  /** A new frame and a full handshake. Any failure kills the runner. */
+  function connect(): Promise<void> {
+    connecting ??= new Promise<void>((resolve, reject) => {
       if (finished) return reject(new Error('The runner is disposed'));
       const nonce = newNonce();
       const timer = setTimeout(() => kill('The sandbox did not start in time'), initTimeoutMs);
@@ -126,7 +134,6 @@ export function createJsRunner(options: JsRunnerOptions): ChallengeRunner {
         if (wire !== WIRE_VERSION || !supported) return kill('Incompatible sandbox');
         clearTimeout(timer);
         failInit = null;
-        connected = true;
         own.onmessage = (event: MessageEvent) => onRunMessage(event.data);
         resolve();
       }
@@ -152,18 +159,27 @@ export function createJsRunner(options: JsRunnerOptions): ChallengeRunner {
       window.addEventListener('message', onWindowMessage);
       (options.container ?? document.body).append(frame);
     });
-    return initializing;
+    return connecting;
+  }
+
+  function initialize(): Promise<void> {
+    return connect().then(() => {
+      initialized = true;
+    });
   }
 
   function run(request: ExecutionRequest, context: Parameters<ChallengeRunner['run']>[1]): Promise<ExecutionResult> {
-    const activePort = port;
-    if (!connected || !activePort) return Promise.reject(new Error('The runner is not ready'));
+    if (!initialized || finished) return Promise.reject(new Error('The runner is not ready'));
     if (current) return Promise.reject(new Error('A run is already in progress'));
     const { signal, onEvent } = context;
     return new Promise<ExecutionResult>((resolve, reject) => {
       // Hard kill: the sandbox is destroyed, not asked to stop.
       const onAbort = () => kill('The run was aborted');
-      const done = () => signal.removeEventListener('abort', onAbort);
+      // The frame served this run: it goes with the result.
+      const done = () => {
+        signal.removeEventListener('abort', onAbort);
+        drop();
+      };
       current = {
         request,
         onEvent,
@@ -178,8 +194,16 @@ export function createJsRunner(options: JsRunnerOptions): ChallengeRunner {
       };
       if (signal.aborted) return onAbort();
       signal.addEventListener('abort', onAbort, { once: true });
-      const message: HostMessage = { type: 'run', request };
-      activePort.postMessage(message);
+      // The first run takes the frame of `initialize`, every later run makes a new one.
+      // A failed handshake kills the runner, and that rejects this run.
+      connect().then(
+        () => {
+          if (current?.request !== request || !port) return;
+          const message: HostMessage = { type: 'run', request };
+          port.postMessage(message);
+        },
+        () => {},
+      );
     });
   }
 

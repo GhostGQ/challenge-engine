@@ -1,6 +1,6 @@
 // ENG-013: console logs, the soft deadline of the bootstrap, unhandled rejections and forgotten awaits.
 // The real sandbox build, through core and runner-js on the host page.
-import { expect, openHost, test } from './fixtures.mjs';
+import { expect, openHost, SECURITY, test } from './fixtures.mjs';
 
 /** Host deadline far over the 3 s of the bootstrap: the soft deadline must come first. */
 const LONG = { initMs: 5000, totalMs: 20_000 };
@@ -97,7 +97,7 @@ test('b. a logged object: getters are not called, a cycle is [Circular]', async 
   ]);
 });
 
-test('c. log limits: 200 entries, 1000 characters per entry, 64 KiB in UTF-8', async ({ page }) => {
+test('c. log limits: 200 entries, 1000 characters per entry, 64 KiB in UTF-8', SECURITY, async ({ page }) => {
   await openHost(page);
   const count = await run(page, { solution: 'export default () => { for (let i = 0; i < 500; i++) console.log(i); };', tests: ONE });
   expect(count.result).toMatchObject({ status: 'accepted', truncated: true });
@@ -116,7 +116,7 @@ test('c. log limits: 200 entries, 1000 characters per entry, 64 KiB in UTF-8', a
   expect(bytes.result.logs).toHaveLength(32);
 });
 
-test('d. a log flood in an infinite loop: soft timeout, capped logs, the host stays responsive', async ({ page }, testInfo) => {
+test('d. a log flood in an infinite loop: soft timeout, capped logs, the host stays responsive', SECURITY, async ({ page }, testInfo) => {
   await openHost(page);
   const out = await run(
     page,
@@ -134,8 +134,8 @@ test('d. a log flood in an infinite loop: soft timeout, capped logs, the host st
   expect(out.result.durationMs).toBeGreaterThanOrEqual(RUNTIME_MS);
   expect(out.ms).toBeLessThan(RUNTIME_MS + 1500);
   expect(out.gap).toBeLessThan(GAP_LIMIT_MS);
-  // The bootstrap answered: the runner and its iframe stay for the next run.
-  expect(out).toMatchObject({ framesAfter: 1, next: 'accepted', runners: 1 });
+  // The bootstrap answered: the runner stays, its iframe goes with the run (one iframe per run).
+  expect(out).toMatchObject({ framesAfter: 0, next: 'accepted', runners: 1 });
 });
 
 test('e. a test that never settles: timeout with the finished tests, the host deadline is not needed', async ({ page }, testInfo) => {
@@ -174,7 +174,7 @@ test('f. self.close() in user code ends with the soft timeout, not the host dead
   expect(out.ms).toBeLessThan(RUNTIME_MS + 1500);
 });
 
-test('g. a busy loop: soft timeout, the worker is terminated, the next run works', async ({ page }, testInfo) => {
+test('g. a busy loop: soft timeout, the worker is terminated, the next run works', SECURITY, async ({ page }, testInfo) => {
   const workers = { created: 0, closed: 0 };
   page.on('worker', (worker) => {
     workers.created++;

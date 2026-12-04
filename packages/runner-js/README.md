@@ -2,13 +2,13 @@
 
 Runner для задач на JavaScript. Пакет пока закрытый (`private`) и не публикуется до версии 0.2.0.
 
-Код ученика выполняется в sandbox: новый worker на каждый запуск. Профиль `js-function@1`, формат тестов и статусы описаны в [apps/sandbox/README.md](../../apps/sandbox/README.md#профиль-js-function-версия-1).
+Код ученика выполняется в sandbox: новый iframe и новый worker на каждый запуск. Профиль `js-function@1`, формат тестов и статусы описаны в [apps/sandbox/README.md](../../apps/sandbox/README.md#профиль-js-function-версия-1).
 
 Логи `console` приходят на host сразу, событиями `log`. У запуска 3 секунды. `totalMs` в registry ставьте больше, например 20 000 мс, иначе первым сработает срок core и частичных результатов не будет.
 
 ## Как это устроено
 
-- Runner создаёт скрытый iframe с `sandbox="allow-scripts"`. Iframe загружает `bootstrap.html` с отдельного сайта (`apps/sandbox`).
+- На каждый запуск runner создаёт новый скрытый iframe с `sandbox="allow-scripts"` и заново делает рукопожатие. Iframe загружает `bootstrap.html` с отдельного сайта (`apps/sandbox`) и удаляется после итога своего запуска. Iframe первого запуска создаёт `initialize`. Почему так: [ADR-002](../../docs/adr/002-js-sandbox.md#дополнение-eng-016-2026-12-04).
 - Код ученика никогда не выполняется на странице host.
 - Связь идёт через `MessagePort`. Host передаёт его один раз, вместе со случайным `nonce`.
 - Runner принимает `ce:ready` только от своего iframe. На `origin` он не смотрит: у iframe он равен `null`.

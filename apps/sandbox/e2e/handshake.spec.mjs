@@ -1,7 +1,7 @@
 // a. handshake and the end-to-end path; c. source and nonce checks; d. version and profile mismatch.
-import { expect, openHost, test } from './fixtures.mjs';
+import { expect, openHost, SECURITY, test } from './fixtures.mjs';
 
-test('a. handshake works and runs end to end through the real harness', async ({ page }) => {
+test('a. handshake works and runs end to end through the real harness', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(async () => {
     const runner = window.ce.createJsRunner({ sandboxUrl: window.ce.SANDBOX });
@@ -35,11 +35,11 @@ test('a. handshake works and runs end to end through the real harness', async ({
       diagnostics: [],
     });
   }
-  expect(out).toMatchObject({ framesAfterInit: 1, results: 2, runners: 1, errors: [], framesAfterRuns: 1, framesAfterDispose: 0 });
+  expect(out).toMatchObject({ framesAfterInit: 1, results: 2, runners: 1, errors: [], framesAfterRuns: 0, framesAfterDispose: 0 });
   await expect(page.locator('#status')).toHaveText('accepted:');
 });
 
-test('c. a fake ce:ready from another window or iframe is ignored', async ({ page }) => {
+test('c. a fake ce:ready from another window or iframe is ignored', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(async () => {
     const runner = window.ce.createJsRunner({ sandboxUrl: window.ce.SANDBOX });
@@ -58,7 +58,7 @@ test('c. a fake ce:ready from another window or iframe is ignored', async ({ pag
   expect(out).toEqual({ initialized: 'ok', status: 'accepted' });
 });
 
-test('c. a hello with a wrong nonce rejects initialize', async ({ page }) => {
+test('c. a hello with a wrong nonce rejects initialize', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(async () => {
     const runner = window.ce.createJsRunner({ sandboxUrl: `${window.ce.FAKES}/fake.html?mode=bad-nonce` });
@@ -68,7 +68,7 @@ test('c. a hello with a wrong nonce rejects initialize', async ({ page }) => {
   expect(out).toEqual({ initialized: 'Invalid sandbox handshake', frames: 0 });
 });
 
-test('c. the bootstrap answers only the first valid connect from its parent', async ({ page }) => {
+test('c. the bootstrap answers only the first valid connect from its parent', SECURITY, async ({ page }) => {
   await openHost(page);
   // A manual handshake, without the runner, to reach the bootstrap checks directly.
   const readyOrigin = await page.evaluate(() => {
@@ -156,7 +156,7 @@ test('c. the bootstrap answers only the first valid connect from its parent', as
 });
 
 for (const mode of ['ready-wire', 'hello-wire', 'no-profile']) {
-  test(`d. an incompatible sandbox (${mode}) is refused, nothing runs`, async ({ page }) => {
+  test(`d. an incompatible sandbox (${mode}) is refused, nothing runs`, SECURITY, async ({ page }) => {
     await openHost(page);
     const out = await page.evaluate(async (url) => {
       const runner = window.ce.createJsRunner({ sandboxUrl: url });

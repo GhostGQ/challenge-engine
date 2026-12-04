@@ -27,6 +27,9 @@ export const test = base.extend({
 
 export { expect };
 
+/** The release gate of docs/EXECUTION_SECURITY.md: `pnpm test:security` runs only tests with this tag. */
+export const SECURITY = { tag: '@security' };
+
 export async function openHost(page, origin = HOST) {
   await page.goto(`${origin}/`);
   await page.waitForFunction(() => window.ce);

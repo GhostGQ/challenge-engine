@@ -19,6 +19,8 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Dependency scanning (EXECUTION_SECURITY.md, section 8): high and critical advisories fail the job.
+      - run: pnpm audit --prod --audit-level high
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
@@ -36,6 +38,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # WebKit runs only locally: `pnpm test:e2e` without --project.
+      # This includes the security gate: every @security test is part of the sandbox suite.
       # sandbox and playground pin the same Playwright, so they share these browsers.
       - run: pnpm --filter sandbox exec playwright install --with-deps chromium firefox
       - run: pnpm test:e2e --project=chromium --project=firefox

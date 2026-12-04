@@ -9,7 +9,8 @@
     "serve": "node serve.mjs",
     "dev": "export CE_ALLOWED_ORIGINS=http://localhost:5173 && vite build && node serve.mjs",
     "build:e2e": "CE_ALLOWED_ORIGINS=http://localhost:5321 vite build --outDir e2e/dist/sandbox && vite build --config e2e/host.vite.config.js",
-    "test:e2e": "pnpm build:e2e && playwright test"
+    "test:e2e": "pnpm build:e2e && playwright test",
+    "test:security": "pnpm build:e2e && playwright test --grep @security"
   },
   "dependencies": {
     "@challenge-engine/protocol": "workspace:*"

@@ -10,16 +10,16 @@
 | `packages/react` | Интеграция с React | `ChallengeProvider` и `useChallenge` поверх controller |
 | `packages/runner-js` | Runner для JavaScript: iframe sandbox, рукопожатие, канал | Закрытый пакет, не публикуется до 0.2.0. Код ученика выполняет sandbox, [README](../packages/runner-js/README.md) |
 | `packages/editor-monaco` | Адаптер редактора Monaco по ADR-008: один редактор, модель на файл, сразу передаёт каждую правку, сброс через правку модели | Закрытый пакет, не публикуется. Без React. Тесты в jsdom: `packages/editor-monaco/test` |
-| `apps/sandbox` | Отдельный сайт sandbox: `bootstrap`, harness для worker (`src/harness.js`), проверки `expect` (`src/expect.js`), сборка итога (`src/result.ts`), заголовки, сервер для разработки, тесты Playwright и Vitest | Профиль `js-function@1`. [README](../apps/sandbox/README.md), `pnpm test:e2e` |
+| `apps/sandbox` | Отдельный сайт sandbox: `bootstrap`, harness для worker (`src/harness.js`), проверки `expect` (`src/expect.js`), сборка итога (`src/result.ts`), заголовки, сервер для разработки, тесты Playwright и Vitest | Профиль `js-function@1`. [README](../apps/sandbox/README.md), `pnpm test:e2e`. Gate безопасности: тесты с тегом `@security` во всех `e2e/*.spec.mjs`, свои проверки в `e2e/security.spec.mjs`, `pnpm test:security` |
 | `apps/playground` | Демо страницы задачи | Описание, редактор (`editor-monaco`) и тесты. Без `VITE_SANDBOX_URL` (GitHub Pages, `pnpm build`) код не запускается, ответ задан сценарием. С ним задачи на JavaScript (`src/js-problems.tsx`: sum, once, debounce, promiseAll) идут в настоящий runner (`pnpm dev`). Тесты Playwright в `e2e/`, эталонные решения только там (`e2e/fixtures.spec.mjs`) |
 | `README.md` | Что это, состояние, быстрый старт | Заполнено |
 | `docs/USAGE.md` | Как пользоваться библиотекой | Заполнено |
 | `docs/INTEGRATION.md` | Как встроить в другой проект | Заполнено |
 | `docs/` | Спецификации, карта, backlog | Заполнено |
 | `docs/adr/` | Важные решения | ADR-001, ADR-002, ADR-006, ADR-008, ADR-009 приняты |
-| `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает. Тесты e2e идут в Chromium и Firefox |
+| `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает. `pnpm audit` (high и выше), тесты e2e в Chromium и Firefox, в том числе gate `@security` |
 | `.github/workflows/pages.yml` | Публикация playground на GitHub Pages | Только ручной запуск, [страница открыта](https://ghostgq.github.io/challenge-engine/) |
-| `.github/workflows/release.yml` | Публикация пакетов в npm | Только ручной запуск, ещё не запускался |
+| `.github/workflows/release.yml` | Публикация пакетов в npm | Только ручной запуск, ещё не запускался. Перед публикацией `pnpm audit` и `pnpm test:security` в Chromium и Firefox |
 | `spikes/sp-01-js-worker` | Эксперимент SP-01: запуск чужого JS в изолированном worker | Стенд и тесты Playwright, `pnpm spike:sp01`. Не в CI, не в пакетах |
 | `spikes/sp-05-monaco` | Эксперимент SP-05: редактор Monaco, модели файлов, снимок, очистка | Стенд и тесты Playwright, `pnpm spike:sp05`. Не в CI, не в пакетах |
 | `scripts/smoke.mjs` | Проверка архивов в новом проекте | Запускается через `pnpm smoke` |

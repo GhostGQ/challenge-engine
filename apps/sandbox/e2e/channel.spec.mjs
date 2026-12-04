@@ -1,9 +1,9 @@
 // e. runId and schema checks; f. abort and hard kill; g. output is text only.
-import { expect, openHost, test } from './fixtures.mjs';
+import { expect, openHost, SECURITY, test } from './fixtures.mjs';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-test('e. wrong runId, bad shapes, unknown types, duplicates and late results are dropped', async ({ page }) => {
+test('e. wrong runId, bad shapes, unknown types, duplicates and late results are dropped', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(async () => {
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,7 +37,7 @@ test('e. wrong runId, bad shapes, unknown types, duplicates and late results are
   expect(out.errors).toEqual([]);
 });
 
-test('f. abort destroys the iframe, dispose is idempotent, the next runner works', async ({ page }) => {
+test('f. abort destroys the iframe, dispose is idempotent, the next runner works', SECURITY, async ({ page }) => {
   await openHost(page);
   const out = await page.evaluate(async () => {
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -126,7 +126,7 @@ test('f. abort destroys the iframe, dispose is idempotent, the next runner works
   });
 });
 
-test('g. results, diagnostics and logs are shown as text', async ({ page }) => {
+test('g. results, diagnostics and logs are shown as text', SECURITY, async ({ page }) => {
   await openHost(page);
   const status = await page.evaluate(async () => {
     const t = window.ce.controller([`${window.ce.FAKES}/fake.html?mode=xss`]);

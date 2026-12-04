@@ -9,6 +9,10 @@
 - `apps/sandbox`: harness профиля `js-function@1` (ENG-011). Код ученика из `solution.js` выполняется в новом worker на каждый запуск, каждый тест получает новую копию модуля. Итог: `accepted`, `wrong_answer`, `compile_error`, `runtime_error` или `infrastructure_error`. В CSP sandbox добавлен `blob:` в `script-src` и `worker-src`. Логов пока нет.
 - `apps/sandbox`: проверки для тестов `js-function@1` (ENG-012): `expect` с `toBe`, `toEqual`, `toBeCloseTo`, `toThrow`, `.not`, `.resolves`, `.rejects`. Проваленная проверка даёт `expected` и `actual` текстом. Ошибка в тесте не из `expect` теперь `phase: 'runtime'`, и если тест обязательный, весь запуск — `runtime_error` (раньше `wrong_answer`). Ответ больше лимита теперь сокращается (`truncated: true`), а не отклоняется.
 - `apps/sandbox`: логи, время и ошибки (ENG-013). `console.log` и другие уровни попадают в `logs` и сразу приходят на host событиями: до 1000 знаков в логе, до 200 логов и 64 КиБ. У запуска 3 секунды: потом worker уничтожается, ответ `timeout` (`time_limit`) с тестами, которые успели закончиться. Необработанный отклонённый Promise даёт `runtime_error` (`Unhandled rejection: ...`). Забытый `await` перед `.resolves` и `.rejects` больше не теряет проверку. Совет: `totalMs` для JavaScript не меньше 20 000 мс.
+- Новый закрытый пакет `editor-monaco` (ENG-014): адаптер Monaco по ADR-008.
+- `runner-js`: каждый запуск идёт в новом iframe с новым рукопожатием (ENG-016). Причина: в WebKit данные Cache Storage одного запуска были видны следующему. Цена около 5 мс на запуск.
+- Проверка безопасности: `pnpm test:security`. Её проходит и выпуск пакетов. В CI добавлен `pnpm audit`.
+- `dompurify` поднят до 3.5.1 через override: monaco-editor 0.58.0 тянет уязвимую 3.4.17.
 - Тесты в браузерах: `pnpm test:e2e`.
 
 ## 0.1.0 — 2026-12-03

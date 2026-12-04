@@ -111,6 +111,33 @@ Handshake согласует wire version, runtime release, поддержива
 | Несколько host/workspace | Каналы и runtime contexts не пересекаются; cleanup одного не ломает другой |
 | Уязвимая зависимость | Lockfile, dependency scanning, анализ критичных находок и обновления |
 
+### Состояние gate для js-function@1
+
+Дата: 2026-12-04 (ENG-016). Команда: `pnpm test:security`, это тесты с тегом `@security` в `apps/sandbox/e2e`. Все запросы проверяются по журналу тестовых серверов: ловушка `127.0.0.1:5324` не должна получить ни одного. Браузеры: сборки Playwright 1.65 (Chromium, Firefox, WebKit), только локально по http. В CI gate идёт в Chromium и Firefox.
+
+✓ — прошло, ✗ — не выполняется (тест отмечен `test.fail`, это известная находка).
+
+Каждый запуск идёт в новом iframe с новым рукопожатием (ADR-002, дополнение ENG-016).
+
+| Риск | Тесты (`apps/sandbox/e2e`) | Chromium | Firefox | WebKit | Что не доказано |
+|---|---|---|---|---|---|
+| Чтение cookies/storage/DOM host | `boundary` b (все пять), `security` b | ✓ | ✓ кроме одного: cookie сайта sandbox с `SameSite=None` уходит в запросы iframe ✗. Поэтому у сайта sandbox не должно быть cookie | ✓ | Настоящий cross-site deployment по https и cookie на настоящем домене (ENG-018) |
+| Сеть и эксфильтрация | `harness` m, `security` a, `boundary` b (заголовки) | ✓ | ✓ | ✓ | https: на http Chromium прячет WebTransport, на https его нужно перепроверить. Заголовки CDN интегратора. Навигация самого iframe: код ученика до документа iframe не дотягивается, отдельного теста нет |
+| Бесконечный цикл | `harness` j, `console` d, g | ✓ | ✓ | ✓ | Обычный Firefox с Fission и настоящий Safari: в сборках Playwright iframe делит поток с host (ADR-002) |
+| Cancel и гонки | `channel` e, f, `harness` k (оба), `security` e | ✓ | ✓ | ✓ | — |
+| Flood и огромный лог | `console` c, d | ✓ | ✓ | ✓ | Нехватка памяти и огромный structured clone: не проверялись |
+| Подмена message | `handshake` c (все три), `channel` e, `harness` n | ✓ | ✓ | ✓ | — |
+| XSS через ошибки и логи | `channel` g, `harness` o, p, u | ✓ | ✓ | ✓ | — |
+| Загрузка внешнего пакета | `harness` m, `security` a (`import 'lodash'`, `data:`, вложенный worker) | ✓ | ✓ | ✓ | `import()` из `blob:` разрешён: модуль собран из текста, который у кода ученика уже есть, запроса нет |
+| Утечка закрытого контента | `security` f (в сборке sandbox ровно два файла, без source map), `pnpm smoke` (список файлов архивов) | ✓ | ✓ | ✓ | Доступ к платному контенту проверяет host, не библиотека |
+| Подмена результата | `handshake` a (`client_reported`), `channel` e (`server_verified` от sandbox отвергнут), `harness` n | ✓ | ✓ | ✓ | Host API: проверяет интегратор |
+| Повторное использование окружения | `harness` i, k, `security` c (новый iframe на запуск, хранилища), d (таймеры и вложенные worker, в том числе два запуска в одном документе) | ✓ | ✓ | ✓ Раньше в одном iframe `caches` переживал запуск, теперь у каждого запуска свой iframe | Обычный Safari |
+| Несовместимость клиента и sandbox | `handshake` d | ✓ | ✓ | ✓ | — |
+| Несколько host/workspace | `security` e, `handshake` c | ✓ | ✓ | ✓ | Несколько host с разных origin на одной странице |
+| Уязвимая зависимость | `pnpm audit --prod --audit-level high` в CI и перед релизом | ✓ на 2026-12-04: находок нет. `dompurify` из `monaco-editor` 0.58.0 поднят до 3.5.1 через `pnpm.overrides` (GHSA-hrxw-jjj6-2g2j) | | | Лицензии не проверяются автоматически |
+
+Итог: локальный gate пройден в Chromium и WebKit. В Firefox пройден с одной известной оговоркой про cookie сайта sandbox. Проверка зависимостей без находок. Это сборки Playwright по http, поэтому профиль JS остаётся только для локальной разработки до проверок развёртывания ENG-018.
+
 Тесты проводить на собственных тестовых окружениях, не на чужих сервисах. Матрица браузеров фиксируется ADR; минимум Chromium и Firefox до открытой беты, WebKit/Safari если заявлена поддержка (обязательно отдельно подтвердить для macOS целевой аудитории). Если поддерживается только Chromium, явно объявить ограничение в пилоте. Критические проблемы изоляции, неуправляемое зависание, утечки доступа/контента — NO-GO. Внутренний локальный spike не равен разрешению открыть runner внешним пользователям.
 
 ## 9. Серверная проверка (после пилота)

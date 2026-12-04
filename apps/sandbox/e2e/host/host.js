@@ -85,6 +85,14 @@ function controller(urls, limits = { initMs: 5000, totalMs: 5000 }, content = {}
 }
 
 const frames = () => document.querySelectorAll('iframe[title="Challenge Engine sandbox"]').length;
+// Every sandbox iframe ever added to the page: a new run must bring a new one.
+let made = 0;
+new window.MutationObserver((records) => {
+  for (const record of records) {
+    for (const node of record.addedNodes) if (node.title === 'Challenge Engine sandbox') made++;
+  }
+}).observe(document.body, { childList: true, subtree: true });
+const framesMade = () => made;
 
 // Responsiveness of the host page: the largest gap between ticks of a 16 ms interval (as in SP-01).
 let lastTick = performance.now();
@@ -102,4 +110,4 @@ const ticker = {
   maxGap: () => Math.round(Math.max(maxGap, performance.now() - lastTick)),
 };
 
-window.ce = { SANDBOX, FAKES, createJsRunner, jsFunctionProfile, request, controller, frames, ticker };
+window.ce = { SANDBOX, FAKES, createJsRunner, jsFunctionProfile, request, controller, frames, framesMade, ticker };

@@ -23,6 +23,7 @@
 | `pnpm typecheck` | Проверяет типы в пакетах, тестах и playground |
 | `pnpm test` | Запускает тесты |
 | `pnpm test:e2e` | Собирает sandbox и playground и проверяет их в браузерах через Playwright: сначала sandbox, потом редактор и запуск в playground. Первый раз нужно `pnpm --filter sandbox exec playwright install chromium firefox webkit` |
+| `pnpm test:security` | Gate безопасности профиля `js-function@1`: собирает sandbox и запускает только тесты с тегом `@security` во всех установленных браузерах. Можно выбрать браузер: `--project=chromium`. Что доказано и что нет: [EXECUTION_SECURITY.md](docs/EXECUTION_SECURITY.md#состояние-gate-для-js-function1) |
 | `pnpm build` | Собирает пакеты и playground |
 | `pnpm dev` | Запускает страницу превью (`localhost:5173`) и sandbox (`127.0.0.1:5320`). Задача на JavaScript выполняется по-настоящему, правки видны сразу |
 | `pnpm preview` | Собирает страницу как для GitHub Pages и открывает её |
@@ -30,8 +31,6 @@
 | `pnpm spike:sp05` | Тесты эксперимента SP-05 (Monaco) в тех же браузерах |
 | `pnpm smoke` | Собирает архивы пакетов и проверяет их в новом проекте. Нужен интернет |
 | `pnpm release` | Запускает все проверки и публикует пакеты в npm. Только по просьбе владельца |
-
-Команды `test:security` пока нет. Она появится вместе с первым runner, который выполняет код (0.2.0).
 
 После изменения зависимостей запусти `pnpm install` в корне без `--filter`. Иначе связи между пакетами могут остаться неполными.
 

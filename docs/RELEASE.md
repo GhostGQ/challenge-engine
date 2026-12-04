@@ -49,7 +49,7 @@
    npm whoami --registry=https://registry.npmjs.org/
    ```
 
-5. Сделайте пробу. Она запустит все проверки и ничего не опубликует:
+5. Сделайте пробу. Она запустит все проверки, включая `pnpm audit` и gate безопасности `pnpm test:security`, и ничего не опубликует. Для gate нужны браузеры: `pnpm --filter sandbox exec playwright install chromium firefox webkit`.
 
    ```sh
    pnpm release --dry-run

@@ -42,6 +42,11 @@ export default defineConfig(
     },
   },
   {
+    // apps/playground: Playwright tests and config, plain JS for Node and browser. Only globals are added.
+    files: ['apps/playground/**/*.mjs'],
+    languageOptions: { globals: { URL: 'readonly', navigator: 'readonly' } },
+  },
+  {
     // SP-05 spike: plain JS for browser, Playwright tests and Node. Only globals are added; rules stay the same.
     files: ['spikes/sp-05-monaco/**/*.{js,mjs}'],
     languageOptions: {

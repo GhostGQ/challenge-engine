@@ -264,6 +264,8 @@ button.primary:focus-visible {
 }
 
 .workspace {
+  /* The last row, also when there is no demo bar above it. */
+  grid-row: -2;
   display: grid;
   grid-template-columns: minmax(0, var(--left)) auto minmax(0, var(--right));
   min-height: 0;

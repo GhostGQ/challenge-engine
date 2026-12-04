@@ -5,17 +5,22 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:e2e": "CE_ALLOWED_ORIGINS=http://localhost:5331 pnpm --filter sandbox exec vite build --outDir \"$PWD/e2e/dist/sandbox\" --emptyOutDir && VITE_SANDBOX_URL=http://127.0.0.1:5332/bootstrap.html vite build --outDir e2e/dist/playground --emptyOutDir",
+    "test:e2e": "pnpm build:e2e && playwright test"
   },
   "dependencies": {
     "@challenge-engine/core": "workspace:*",
+    "@challenge-engine/editor-monaco": "workspace:*",
     "@challenge-engine/react": "workspace:*",
+    "@challenge-engine/runner-js": "workspace:*",
     "monaco-editor": "0.58.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@challenge-engine/test-utils": "workspace:*",
+    "@playwright/test": "1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

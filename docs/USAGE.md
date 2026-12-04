@@ -189,6 +189,12 @@ export default ({ test, expect }) => {
 
 Каждый `id` из `test(id, ...)` должен быть в `requiredTestIds` или `optionalTestIds`, а каждый обязательный тест должен быть зарегистрирован. Иначе запуск закончится `infrastructure_error` с кодом `invalid_tests`.
 
+### Попробовать в playground
+
+`pnpm dev` в корне запускает playground на `http://localhost:5173` и sandbox на `http://127.0.0.1:5320`. Это разные сайты, как требует runner. Задача «Функция once» выполняется по-настоящему, задачи на TypeScript и React остаются демо.
+
+Адрес sandbox playground берёт из `VITE_SANDBOX_URL` при сборке. Без него (GitHub Pages, `pnpm build`) все задачи — демо, и страница пишет об этом. Если sandbox не ответил, запуск заканчивается ошибкой, а не демо-ответом.
+
 ### Проверки
 
 | Проверка | Когда проходит |

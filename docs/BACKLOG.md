@@ -27,7 +27,8 @@
 | ENG-010 | Sandbox, CSP и канал связи | DONE | [PR 12](https://github.com/GhostGQ/challenge-engine/pull/12), CI прошёл |
 | ENG-011 | Worker и harness | DONE | [PR 13](https://github.com/GhostGQ/challenge-engine/pull/13), CI прошёл. Формат тестов: [ADR-009](adr/009-js-test-format.md) принят |
 | ENG-012 | Проверки и «ожидалось / получено» | DONE | [PR 14](https://github.com/GhostGQ/challenge-engine/pull/14), CI прошёл |
-| ENG-013 | Логи, ошибки и срок | REVIEW | Логи `console` с лимитами, мягкий срок 3 с с частичным результатом. Дополнение к ADR-009 принято |
+| ENG-013 | Логи, ошибки и срок | DONE | [PR 15](https://github.com/GhostGQ/challenge-engine/pull/15), CI прошёл |
+| ENG-014 | Редактор Monaco, снимок, запуск, отмена, сброс | REVIEW | Пакет `editor-monaco` по ADR-008. В `pnpm dev` задача на JS идёт через настоящий runner, e2e playground в Chromium, Firefox, WebKit |
 
 ## Решённые вопросы
 

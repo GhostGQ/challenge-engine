@@ -22,9 +22,9 @@
 | `pnpm lint` | Ищет ошибки в стиле и логике кода |
 | `pnpm typecheck` | Проверяет типы в пакетах, тестах и playground |
 | `pnpm test` | Запускает тесты |
-| `pnpm test:e2e` | Собирает sandbox и проверяет его в браузерах через Playwright. Первый раз нужно `pnpm --filter sandbox exec playwright install chromium firefox webkit` |
+| `pnpm test:e2e` | Собирает sandbox и playground и проверяет их в браузерах через Playwright: сначала sandbox, потом редактор и запуск в playground. Первый раз нужно `pnpm --filter sandbox exec playwright install chromium firefox webkit` |
 | `pnpm build` | Собирает пакеты и playground |
-| `pnpm dev` | Запускает страницу превью, правки видны сразу |
+| `pnpm dev` | Запускает страницу превью (`localhost:5173`) и sandbox (`127.0.0.1:5320`). Задача на JavaScript выполняется по-настоящему, правки видны сразу |
 | `pnpm preview` | Собирает страницу как для GitHub Pages и открывает её |
 | `pnpm spike:sp01` | Тесты эксперимента SP-01 в Chrome, Firefox и WebKit. Нужен установленный Chrome и `pnpm --filter sp-01-js-worker exec playwright install firefox webkit` |
 | `pnpm spike:sp05` | Тесты эксперимента SP-05 (Monaco) в тех же браузерах |
@@ -44,6 +44,7 @@
 | `test-utils` | Общие тесты контракта runner (только для тестов) | `core` | Код приложения, React, DOM |
 | `react` | Компоненты и hooks | `core` | Компиляторы, конкретные runner и редакторы |
 | `runner-js` | Запуск JS: iframe sandbox и канал связи на стороне host | `core` | React, компиляторы, выполнение кода на странице host |
+| `editor-monaco` | Редактор Monaco: модели файлов, снимок, сброс (ADR-008) | `core` | React, runner, компиляторы, выполнение кода |
 | `apps/playground` | Внутренний стенд | Публичные exports пакетов | Внутренние файлы пакетов |
 | `apps/sandbox` | Отдельный сайт, где выполняется код | `protocol` | Cookie и данные приложения, `allow-same-origin`, загрузка из сети |
 

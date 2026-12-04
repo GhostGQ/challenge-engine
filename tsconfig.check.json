@@ -13,6 +13,7 @@
     { "path": "packages/core" },
     { "path": "packages/test-utils" },
     { "path": "packages/react" },
-    { "path": "packages/runner-js" }
+    { "path": "packages/runner-js" },
+    { "path": "packages/editor-monaco" }
   ]
 }

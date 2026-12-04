@@ -246,9 +246,11 @@ test('j. an infinite loop ends with the core timeout, the iframe goes, the next 
     t.controller.updateFile('solution.js', 'export default (a, b) => a + b;');
     const next = await t.controller.run();
     await t.controller.dispose();
-    return { timedOut: timedOut.status, incomplete: timedOut.incomplete, ms, framesAfterTimeout, next: next.status, runners: t.created() };
+    const { status, incomplete, diagnostics } = timedOut;
+    return { timedOut: status, incomplete, diagnostics, ms, framesAfterTimeout, next: next.status, runners: t.created() };
   });
-  expect(out).toMatchObject({ timedOut: 'timeout', incomplete: true, framesAfterTimeout: 0, next: 'accepted', runners: 2 });
+  // totalMs is under the 3 s of the bootstrap: the core deadline comes first, without partial results.
+  expect(out).toMatchObject({ timedOut: 'timeout', incomplete: true, diagnostics: [], framesAfterTimeout: 0, next: 'accepted', runners: 2 });
   expect(out.ms).toBeLessThan(4000);
 });
 

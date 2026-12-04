@@ -14,7 +14,7 @@ import {
 import HARNESS from './harness.js?raw';
 // The assertions for the tests, an ES module with no imports. The harness imports it from blob: in the worker.
 import ASSERTIONS from './expect.js?raw';
-import { ENTRY, failure, resultFromHarness } from './result.js';
+import { createRun, ENTRY, RUNTIME_MS } from './result.js';
 
 // Set at build time from CE_ALLOWED_ORIGINS and package.json (vite.config.js).
 declare const __CE_ALLOWED_ORIGINS__: readonly string[];
@@ -29,16 +29,16 @@ let active: { readonly runId: string; readonly stop: () => void } | null = null;
 
 function start(host: MessagePort, request: ExecutionRequest): void {
   const startedAt = performance.now();
-  const reply = (result: ExecutionResult) => {
-    const message: SandboxMessage = { type: 'result', result };
-    host.postMessage(message);
-  };
+  const elapsed = () => performance.now() - startedAt;
+  const send = (message: SandboxMessage) => host.postMessage(message);
+  const run = createRun(request);
   const entry = request.files.find((file) => file.path === ENTRY);
   if (!entry) {
-    return reply(failure(request, performance.now() - startedAt, 'infrastructure_error', {
+    const result = run.fail(elapsed(), 'infrastructure_error', {
       code: 'missing_entry',
       message: `The request has no ${ENTRY}. The code was not run.`,
-    }));
+    });
+    return send({ type: 'result', result });
   }
 
   const url = URL.createObjectURL(new Blob([HARNESS], { type: 'text/javascript' }));
@@ -48,15 +48,17 @@ function start(host: MessagePort, request: ExecutionRequest): void {
   const end = (result: ExecutionResult | null) => {
     if (active?.runId !== request.runId) return;
     active = null;
+    clearTimeout(deadline);
     worker?.terminate();
     channel.port1.onmessage = null;
     channel.port1.close();
     URL.revokeObjectURL(url);
-    if (result) reply(result);
+    if (result) send({ type: 'result', result });
   };
   active = { runId: request.runId, stop: () => end(null) };
-  const broken = (code: string, message: string) =>
-    end(failure(request, performance.now() - startedAt, 'infrastructure_error', { code, message }));
+  // The soft deadline: the worker goes, the tests that finished stay. The host deadline is the backstop.
+  const deadline = setTimeout(() => end(run.timeout(elapsed())), RUNTIME_MS);
+  const broken = (code: string, message: string) => end(run.fail(elapsed(), 'infrastructure_error', { code, message }));
 
   try {
     // Classic, not module: a module worker from blob: does not start in this iframe in Chromium (ADR-002).
@@ -65,8 +67,12 @@ function start(host: MessagePort, request: ExecutionRequest): void {
     return broken('worker_failed', 'The worker could not start.');
   }
   // Only the private port counts. `self.postMessage` from user code lands on the worker and is dropped.
-  channel.port1.onmessage = (event: MessageEvent) =>
-    end(resultFromHarness(request, performance.now() - startedAt, event.data));
+  channel.port1.onmessage = (event: MessageEvent) => {
+    const out = run.receive(event.data, elapsed());
+    // A checked log goes to the host at once. After the log limit nothing more is sent.
+    if (out && 'log' in out) send({ type: 'event', event: { type: 'log', runId: request.runId, log: out.log } });
+    else if (out) end(out.result);
+  };
   worker.onerror = (event) => {
     // The harness catches errors of user code itself. This one means the harness did not load or broke.
     event.preventDefault();
@@ -83,8 +89,7 @@ function start(host: MessagePort, request: ExecutionRequest): void {
     optionalTestIds: tests.optionalTestIds ?? [],
   };
   worker.postMessage(job, [channel.port2]);
-  const running: SandboxMessage = { type: 'event', event: { type: 'phase', runId: request.runId, phase: 'running' } };
-  host.postMessage(running);
+  send({ type: 'event', event: { type: 'phase', runId: request.runId, phase: 'running' } });
 }
 
 function onHostMessage(port: MessagePort, data: unknown): void {

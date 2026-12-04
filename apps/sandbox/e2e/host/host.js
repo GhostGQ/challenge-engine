@@ -86,4 +86,20 @@ function controller(urls, limits = { initMs: 5000, totalMs: 5000 }, content = {}
 
 const frames = () => document.querySelectorAll('iframe[title="Challenge Engine sandbox"]').length;
 
-window.ce = { SANDBOX, FAKES, createJsRunner, jsFunctionProfile, request, controller, frames };
+// Responsiveness of the host page: the largest gap between ticks of a 16 ms interval (as in SP-01).
+let lastTick = performance.now();
+let maxGap = 0;
+setInterval(() => {
+  const now = performance.now();
+  maxGap = Math.max(maxGap, now - lastTick);
+  lastTick = now;
+}, 16);
+const ticker = {
+  reset: () => {
+    lastTick = performance.now();
+    maxGap = 0;
+  },
+  maxGap: () => Math.round(Math.max(maxGap, performance.now() - lastTick)),
+};
+
+window.ce = { SANDBOX, FAKES, createJsRunner, jsFunctionProfile, request, controller, frames, ticker };

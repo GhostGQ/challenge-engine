@@ -1,6 +1,6 @@
 import { LIMITS, parseExecutionResult, type ExecutionRequest } from '@challenge-engine/protocol';
 import { describe, expect, test } from 'vitest';
-import { MAX_MESSAGE, MAX_VALUE, resultFromHarness } from '../src/result.js';
+import { createRun, fitResult, MAX_LOG, MAX_MESSAGE, MAX_VALUE } from '../src/result.js';
 
 const request: ExecutionRequest = {
   protocolVersion: 1,
@@ -17,8 +17,27 @@ const passed = (id: string) => ({ id, title: id, passed: true, phase: 'answer', 
 const failed = (id: string, message = 'toBe: no', expected = '1', actual = '2') =>
   ({ id, title: id, passed: false, phase: 'answer', ms: 1, message, expected, actual });
 const threw = (id: string, message = 'Uncaught TypeError: x') => ({ id, title: id, passed: false, phase: 'runtime', ms: 1, message });
-const done = (...tests: unknown[]) => ({ type: 'done', tests });
-const build = (data: unknown) => resultFromHarness(request, 5, data);
+/** Each test as it ends, then the end marker. */
+const done = (...tests: object[]) => [...tests.map((test) => ({ type: 'test', ...test })), { type: 'done' }];
+const log = (text: string, level = 'log') => ({ type: 'log', level, text });
+
+/** Feeds the messages to one run. Returns the forwarded logs and the first result. */
+function play(target: ExecutionRequest, messages: unknown[]) {
+  const run = createRun(target);
+  const forwarded: unknown[] = [];
+  for (const message of messages) {
+    const out = run.receive(message, 5);
+    if (out && 'result' in out) return { result: out.result, forwarded, run };
+    if (out) forwarded.push(out.log);
+  }
+  return { result: null, forwarded, run };
+}
+/** The result for a list of messages, or for one message. */
+function build(data: unknown, target = request) {
+  const { result } = play(target, Array.isArray(data) ? data : [data]);
+  if (!result) throw new Error('no result');
+  return result;
+}
 
 describe('status of a finished run', () => {
   test('all required passed: accepted, a failed optional test is allowed', () => {
@@ -105,7 +124,7 @@ describe('an untrusted message never becomes a result as is', () => {
   const invalid: Record<string, unknown> = {
     'not an object': 'done',
     'unknown type': { type: 'result', result: {} },
-    'tests not an array': { type: 'done', tests: {} },
+    'test that is not a test': { type: 'test', id: 't1' },
     'unknown test id': done(passed('t1'), passed('t2'), passed('t9')),
     'duplicate test id': done(passed('t1'), passed('t2'), passed('t1')),
     'missing required test': done(passed('t1')),
@@ -144,7 +163,7 @@ describe('the result always fits LIMITS.resultBytes', () => {
   test('over the budget, expected/actual go first, from the last tests', () => {
     // 100 x (600 + 600 + 3 x 1500) bytes: dropping some expected/actual is enough.
     const tests = ids.map((id) => ({ ...worst(id), message: wide(200) }));
-    const result = resultFromHarness(big, 1, done(...tests));
+    const result = build(done(...tests), big);
     expect(parseExecutionResult(result, big).ok).toBe(true);
     expect(result).toMatchObject({ status: 'wrong_answer', truncated: true, incomplete: false });
     expect(result.tests).toHaveLength(LIMITS.tests);
@@ -159,7 +178,7 @@ describe('the result always fits LIMITS.resultBytes', () => {
   });
 
   test('the worst case also drops messages from the last tests, and still fits', () => {
-    const result = resultFromHarness(big, 1, done(...ids.map(worst)));
+    const result = build(done(...ids.map(worst)), big);
     expect(parseExecutionResult(result, big).ok).toBe(true);
     expect(result).toMatchObject({ status: 'wrong_answer', truncated: true });
     expect(result.tests.some((test) => test.expected !== undefined)).toBe(false);
@@ -170,8 +189,94 @@ describe('the result always fits LIMITS.resultBytes', () => {
   test('a runtime failure in the worst case is still runtime_error', () => {
     const tests = ids.map(worst);
     tests[50] = { ...tests[50]!, phase: 'runtime' };
-    const result = resultFromHarness(big, 1, done(...tests));
+    const result = build(done(...tests), big);
     expect(result).toMatchObject({ status: 'runtime_error', truncated: true });
     expect(parseExecutionResult(result, big).ok).toBe(true);
+  });
+});
+
+describe('logs', () => {
+  test('a checked log is forwarded at once and kept for the result, in order', () => {
+    const { result, forwarded } = play(request, [log('a'), log('b', 'warn'), ...done(passed('t1'), passed('t2'))]);
+    const logs = [{ level: 'log', text: 'a' }, { level: 'warn', text: 'b' }];
+    expect(forwarded).toEqual(logs);
+    expect(result).toMatchObject({ status: 'accepted', logs, truncated: false });
+  });
+
+  test('an invalid log is an invalid harness message', () => {
+    for (const bad of [log('x', 'trace'), log('x'.repeat(MAX_LOG + 1)), { type: 'log', level: 'log', text: 1 }]) {
+      expect(build(bad).diagnostics[0]?.code).toBe('invalid_harness_message');
+    }
+    expect(build([log('x'.repeat(MAX_LOG)), ...done(passed('t1'), passed('t2'))]).status).toBe('accepted');
+  });
+
+  test('the bootstrap keeps at most LIMITS.logs entries itself, whatever the worker sends', () => {
+    const many = Array.from({ length: LIMITS.logs + 50 }, (_, i) => log(`${i}`));
+    const { result, forwarded } = play(request, [...many, ...done(passed('t1'), passed('t2'))]);
+    expect(forwarded).toHaveLength(LIMITS.logs);
+    expect(result?.logs).toHaveLength(LIMITS.logs);
+    expect(result?.logs.at(-1)?.text).toBe(`${LIMITS.logs - 1}`);
+    expect(result).toMatchObject({ status: 'accepted', truncated: true });
+    expect(parseExecutionResult(result, request).ok).toBe(true);
+  });
+
+  test('the byte cap counts UTF-8; after the first dropped log nothing more is kept', () => {
+    // 1000 two-byte letters: 2000 bytes, 32 fit in 64 KiB.
+    const wide = Array.from({ length: 40 }, () => log('я'.repeat(MAX_LOG)));
+    const { result, forwarded } = play(request, [...wide, log('small'), ...done(passed('t1'), passed('t2'))]);
+    expect(forwarded).toHaveLength(32);
+    expect(result?.logs).toHaveLength(32);
+    expect(result?.truncated).toBe(true);
+  });
+
+  test('logs_truncated from the harness sets truncated and keeps the logs', () => {
+    const result = build([log('a'), { type: 'logs_truncated' }, log('b'), ...done(passed('t1'), passed('t2'))]);
+    expect(result).toMatchObject({ status: 'accepted', truncated: true, logs: [{ level: 'log', text: 'a' }] });
+  });
+});
+
+describe('a run cut short keeps what finished', () => {
+  test('timeout: the finished tests and the logs, incomplete, time_limit', () => {
+    const { run } = play(request, [log('started'), { type: 'test', ...passed('t1') }]);
+    const result = run.timeout(3001);
+    expect(result).toEqual({
+      ...result,
+      status: 'timeout',
+      incomplete: true,
+      durationMs: 3001,
+      logs: [{ level: 'log', text: 'started' }],
+      tests: [{ testId: 't1', title: 't1', phase: 'answer', status: 'passed', durationMs: 1 }],
+      diagnostics: [{ severity: 'error', code: 'time_limit', message: 'The code ran longer than 3 s.' }],
+    });
+    expect(parseExecutionResult(result, request).ok).toBe(true);
+  });
+
+  test('an error after a test (unhandled rejection, timer): runtime_error with that test', () => {
+    const message = 'Unhandled rejection: Error: late';
+    const result = build([{ type: 'test', ...passed('t1') }, { type: 'solution_error', compile: false, message }]);
+    expect(result).toMatchObject({
+      status: 'runtime_error',
+      incomplete: true,
+      tests: [{ testId: 't1', status: 'passed' }],
+      diagnostics: [{ code: 'solution_threw', message }],
+    });
+  });
+});
+
+describe('fitResult and logs', () => {
+  test('logs go from the end after the test details, the first ones stay', () => {
+    const base = build(done(passed('t1'), passed('t2')));
+    const logs = Array.from({ length: 200 }, (_, i) => ({ level: 'log' as const, text: `${i}`.padEnd(1000, '一') }));
+    const result = fitResult({ ...base, logs });
+    const encoder = new TextEncoder();
+    const textBytes = (value: unknown): number =>
+      typeof value === 'string' ? encoder.encode(value).length
+        : typeof value === 'object' && value !== null ? Object.values(value).reduce((sum: number, item) => sum + textBytes(item), 0) : 0;
+    expect(result.truncated).toBe(true);
+    expect(result.logs[0]).toEqual(logs[0]);
+    // As many logs as fit: one more would be over the budget.
+    expect(textBytes(result)).toBeLessThanOrEqual(LIMITS.resultBytes);
+    expect(textBytes(result) + 3005).toBeGreaterThan(LIMITS.resultBytes);
+    expect(result.tests).toEqual(base.tests);
   });
 });

@@ -41,6 +41,8 @@ const FLAGS = [
   .map(([flag, key]) => [flag, getter(RegExp.prototype, key)])
   .filter(([, get]) => get);
 const PromiseType = Promise;
+const then = Promise.prototype.then;
+const ignore = () => {};
 const ErrorProto = Error.prototype;
 const ObjectProto = Object.prototype;
 
@@ -360,10 +362,16 @@ function matchers(actual, negate, thrown) {
   });
 }
 
-/** `.resolves` and `.rejects`: the same matchers, after the promise settles. Each returns a Promise. */
-function settled(value, rejects, negate) {
-  const wrap = (name) => (...args) =>
-    PromiseType.resolve(value).then(
+/**
+ * `.resolves` and `.rejects`: the same matchers, after the promise settles. Each returns a Promise.
+ * With `track`, that Promise gets a handler at once (a forgotten one is never an unhandled rejection)
+ * and goes to `track`, so the harness can wait for it after the test.
+ */
+function settled(value, rejects, negate, track) {
+  const wrap = (name) => (...args) => {
+    const promise = call(
+      then,
+      PromiseType.resolve(value),
       (result) => {
         if (rejects) throw new AssertionError('rejects: the promise resolved', 'a rejected promise', format(result));
         return matchers(result, negate)[name](...args);
@@ -373,16 +381,26 @@ function settled(value, rejects, negate) {
         return matchers(reason, negate, { reason })[name](...args);
       },
     );
+    if (track) {
+      call(then, promise, undefined, ignore);
+      track(promise);
+    }
+    return promise;
+  };
   const out = { toBe: wrap('toBe'), toEqual: wrap('toEqual'), toBeCloseTo: wrap('toBeCloseTo'), toThrow: wrap('toThrow') };
-  if (!negate) out.not = settled(value, rejects, true);
+  if (!negate) out.not = settled(value, rejects, true, track);
   return freeze(out);
 }
 
-function chain(value, negate) {
-  return { ...matchers(value, negate), resolves: settled(value, false, negate), rejects: settled(value, true, negate) };
+/** `expect` whose async assertions are passed to `track(promise)`. The harness uses this one. */
+export function createExpect({ track } = {}) {
+  const chain = (value, negate) => ({
+    ...matchers(value, negate),
+    resolves: settled(value, false, negate, track),
+    rejects: settled(value, true, negate, track),
+  });
+  return (value) => freeze({ ...chain(value, false), not: freeze(chain(value, true)) });
 }
 
-export function expect(value) {
-  const positive = chain(value, false);
-  return freeze({ ...positive, not: freeze(chain(value, true)) });
-}
+/** `expect` without tracking, for the unit tests. */
+export const expect = createExpect();

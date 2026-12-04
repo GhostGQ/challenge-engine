@@ -24,4 +24,5 @@ export interface Expectation extends Matchers<void> {
 }
 
 export declare function expect(value: unknown): Expectation;
+export declare function createExpect(options?: { track?: (promise: Promise<void>) => void }): typeof expect;
 export declare function format(value: unknown): string;

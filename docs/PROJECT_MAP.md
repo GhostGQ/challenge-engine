@@ -13,7 +13,7 @@
 | `docs/USAGE.md` | Как пользоваться библиотекой | Заполнено |
 | `docs/INTEGRATION.md` | Как встроить в другой проект | Заполнено |
 | `docs/` | Спецификации, карта, backlog | Заполнено |
-| `docs/adr/` | Важные решения | ADR-001, ADR-006 приняты, ADR-002 и ADR-008 предложены |
+| `docs/adr/` | Важные решения | ADR-001, ADR-002, ADR-006, ADR-008 приняты |
 | `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает |
 | `.github/workflows/pages.yml` | Публикация playground на GitHub Pages | Только ручной запуск, [страница открыта](https://ghostgq.github.io/challenge-engine/) |
 | `.github/workflows/release.yml` | Публикация пакетов в npm | Только ручной запуск, ещё не запускался |

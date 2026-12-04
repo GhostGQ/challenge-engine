@@ -290,7 +290,7 @@ CI строит пакеты, выполняет `npm pack`/эквивалент
 
 ### 8.3 Sandbox deployment
 
-Отдельный versioned artifact из apps/sandbox; статическая доставка при подтверждённой архитектуре, без auth/cookies. Consumer настраивает URL и разрешённые профили. Документировать заголовки CSP для host/broker/runtime, allowed embed origins, health/compatibility handshake, asset manifests и rollback. Runtime version / protocolVersion / поддерживаемые profile versions возвращаются до запуска; mismatch — infrastructure_error с actionable сообщением; никакого автоматического downgrade ослабляющего политику. Self-hosted default; никакой обязательной облачной службы или передачи кода вендору. Пакеты и sandbox выпускаются согласованно, consumer pin versions.
+Отдельный versioned artifact из packages/sandbox (`@challenge-engine/sandbox`); статическая доставка при подтверждённой архитектуре, без auth/cookies. Consumer настраивает URL и разрешённые профили. Документировать заголовки CSP для host/broker/runtime, allowed embed origins, health/compatibility handshake, asset manifests и rollback. Runtime version / protocolVersion / поддерживаемые profile versions возвращаются до запуска; mismatch — infrastructure_error с actionable сообщением; никакого автоматического downgrade ослабляющего политику. Self-hosted default; никакой обязательной облачной службы или передачи кода вендору. Пакеты и sandbox выпускаются согласованно, consumer pin versions.
 
 ### 8.4 Версионирование
 

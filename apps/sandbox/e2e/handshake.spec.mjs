@@ -1,5 +1,5 @@
 // a. handshake and the end-to-end path; c. source and nonce checks; d. version and profile mismatch.
-import { expect, openHost, SECURITY, test } from './fixtures.mjs';
+import { expect, MANIFEST, openHost, SECURITY, test } from './fixtures.mjs';
 
 test('a. handshake works and runs end to end through the real harness', SECURITY, async ({ page }) => {
   await openHost(page);
@@ -147,7 +147,7 @@ test('c. the bootstrap answers only the first valid connect from its parent', SE
     type: 'hello',
     wire: 1,
     nonce: 'n1',
-    runtime: '0.1.0',
+    runtime: MANIFEST.version,
     profiles: [{ id: 'js-function', version: 1 }],
   });
   expect(out.second).toBeNull();
@@ -155,8 +155,22 @@ test('c. the bootstrap answers only the first valid connect from its parent', SE
   expect(out.run.valid).toMatchObject({ type: 'event', event: { type: 'phase', runId: 'manual-run', phase: 'running' } });
 });
 
-for (const mode of ['ready-wire', 'hello-wire', 'no-profile']) {
-  test(`d. an incompatible sandbox (${mode}) is refused, nothing runs`, SECURITY, async ({ page }) => {
+// hello.runtime must be in the release line of runner-js: `^MIN_SANDBOX_RUNTIME` (ENG-018).
+const [major, minor, patch] = MANIFEST.version.split(/[.+-]/).map(Number);
+const incompatible = {
+  'ready-wire': 'mode=ready-wire',
+  'hello-wire': 'mode=hello-wire',
+  'no-profile': 'mode=no-profile',
+  'old runtime 0.0.1': 'runtime=0.0.1',
+  [`next 0.x line ${major}.${minor + 1}.0`]: `runtime=${major}.${minor + 1}.0`,
+  [`next major ${major + 1}.0.0`]: `runtime=${major + 1}.0.0`,
+  'prerelease of the minimum': `runtime=${major}.${minor}.0-rc.1`,
+  'garbage runtime': 'runtime=fake',
+  'partial runtime': `runtime=${major}.${minor}`,
+};
+
+for (const [name, query] of Object.entries(incompatible)) {
+  test(`d. an incompatible sandbox (${name}) is refused, nothing runs`, SECURITY, async ({ page }) => {
     await openHost(page);
     const out = await page.evaluate(async (url) => {
       const runner = window.ce.createJsRunner({ sandboxUrl: url });
@@ -169,7 +183,7 @@ for (const mode of ['ready-wire', 'hello-wire', 'no-profile']) {
       const viaCore = await t.controller.run();
       await t.controller.dispose();
       return { initialized, frames, run, viaCore, framesAfter: window.ce.frames() };
-    }, `http://127.0.0.1:5323/fake.html?mode=${mode}`);
+    }, `http://127.0.0.1:5323/fake.html?${query}`);
     expect(out).toMatchObject({
       initialized: 'Incompatible sandbox',
       frames: 0,
@@ -179,3 +193,14 @@ for (const mode of ['ready-wire', 'hello-wire', 'no-profile']) {
     });
   });
 }
+
+test('d. a newer patch release of the sandbox is accepted', SECURITY, async ({ page }) => {
+  await openHost(page);
+  const initialized = await page.evaluate(async (url) => {
+    const runner = window.ce.createJsRunner({ sandboxUrl: url });
+    const out = await runner.initialize().then(() => 'ok', (error) => error.message);
+    await runner.dispose();
+    return out;
+  }, `http://127.0.0.1:5323/fake.html?mode=silent&runtime=${major}.${minor}.${patch + 1}`);
+  expect(initialized).toBe('ok');
+});

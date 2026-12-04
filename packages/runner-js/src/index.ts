@@ -15,6 +15,28 @@ import {
 
 export const jsFunctionProfile = Object.freeze({ id: 'js-function', version: 1 });
 
+/**
+ * The oldest sandbox release (`hello.runtime`, the version of @challenge-engine/sandbox) this runner accepts.
+ * The accepted range is `^MIN_SANDBOX_RUNTIME`: the same major and, while it is 0, the same minor,
+ * and not older than this. Keep its major.minor equal to the version of runner-js (a test checks it):
+ * when all packages go to 0.2.0, this becomes '0.2.0' and a 0.1.x sandbox is refused.
+ */
+export const MIN_SANDBOX_RUNTIME = '0.1.0';
+
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
+
+/** True if a sandbox reporting `runtime` may run code for this runner: a valid semver in `^MIN_SANDBOX_RUNTIME`. */
+export function isSupportedSandboxRuntime(runtime: string): boolean {
+  const have = SEMVER.exec(runtime);
+  const min = SEMVER.exec(MIN_SANDBOX_RUNTIME)!;
+  if (!have) return false;
+  const [a, b] = [have, min].map((match) => [1, 2, 3].map((index) => Number(match[index]))) as [number[], number[]];
+  if (a[0] !== b[0] || (b[0] === 0 && a[1] !== b[1])) return false;
+  for (let index = 0; index < 3; index++) if (a[index] !== b[index]) return a[index]! > b[index]!;
+  // The same version: a prerelease of it is older.
+  return have[4] === undefined;
+}
+
 export interface JsRunnerOptions {
   /** `bootstrap.html` on the sandbox origin. Must come from host config, never from challenge content. */
   readonly sandboxUrl: string;
@@ -127,11 +149,11 @@ export function createJsRunner(options: JsRunnerOptions): ChallengeRunner {
       function onHello(data: unknown, own: MessagePort): void {
         const hello = parseSandboxHello(data);
         if (!hello.ok || hello.value.nonce !== nonce) return kill('Invalid sandbox handshake');
-        const { wire, profiles } = hello.value;
+        const { wire, runtime, profiles } = hello.value;
         const supported = profiles.some(
           (profile) => profile.id === jsFunctionProfile.id && profile.version === jsFunctionProfile.version,
         );
-        if (wire !== WIRE_VERSION || !supported) return kill('Incompatible sandbox');
+        if (wire !== WIRE_VERSION || !isSupportedSandboxRuntime(runtime) || !supported) return kill('Incompatible sandbox');
         clearTimeout(timer);
         failInit = null;
         own.onmessage = (event: MessageEvent) => onRunMessage(event.data);

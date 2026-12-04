@@ -4,20 +4,20 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
-    "typecheck": "tsc --noEmit",
+    "build:template": "pnpm --filter @challenge-engine/sandbox build",
+    "build:dev": "rm -rf dist && challenge-engine-sandbox build --allow-http --url http://127.0.0.1:5320 --hosts http://localhost:5173 --out dist",
+    "dev": "pnpm build:template && pnpm build:dev && node serve.mjs",
     "serve": "node serve.mjs",
-    "dev": "export CE_ALLOWED_ORIGINS=http://localhost:5173 && vite build && node serve.mjs",
-    "build:e2e": "CE_ALLOWED_ORIGINS=http://localhost:5321 vite build --outDir e2e/dist/sandbox && vite build --config e2e/host.vite.config.js",
+    "build:e2e": "pnpm build:template && rm -rf e2e/dist && challenge-engine-sandbox build --allow-http --url http://127.0.0.1:5322 --hosts http://localhost:5321 --out e2e/dist/sandbox && vite build --config e2e/host.vite.config.js",
     "test:e2e": "pnpm build:e2e && playwright test",
-    "test:security": "pnpm build:e2e && playwright test --grep @security"
-  },
-  "dependencies": {
-    "@challenge-engine/protocol": "workspace:*"
+    "test:security": "pnpm build:e2e && playwright test --grep @security",
+    "test:deployed": "vite build --config e2e/host.vite.config.js && playwright test --config deployed/playwright.config.mjs",
+    "test:deployed:local": "pnpm build:template && rm -rf deployed/dist && CE_SANDBOX_URL=$(challenge-engine-sandbox build --allow-http --url http://127.0.0.1:5352 --hosts http://localhost:5351 --out deployed/dist) && export CE_SANDBOX_URL CE_HOST_ORIGIN=http://localhost:5351 CE_ALLOW_HTTP=1 CE_SERVE_DIR=deployed/dist && pnpm test:deployed"
   },
   "devDependencies": {
     "@challenge-engine/core": "workspace:*",
     "@challenge-engine/runner-js": "workspace:*",
+    "@challenge-engine/sandbox": "workspace:*",
     "@playwright/test": "1.65.2",
     "vite": "^8.4.1"
   }

@@ -24,6 +24,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+        env:
+          # The deployed sandbox page (docs/DEPLOY_SANDBOX.md). Empty: the demo runner, nothing is executed.
+          # Set the repository variable only after `pnpm test:deployed` passes against that sandbox.
+          VITE_SANDBOX_URL: ${{ vars.SANDBOX_URL }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

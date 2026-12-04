@@ -31,7 +31,8 @@
 | ENG-014 | Редактор Monaco, снимок, запуск, отмена, сброс | DONE | [PR 16](https://github.com/GhostGQ/challenge-engine/pull/16), CI прошёл |
 | ENG-015 | Задачи на JS и e2e | DONE | [PR 17](https://github.com/GhostGQ/challenge-engine/pull/17), CI прошёл |
 | ENG-016 | Проверка безопасности JS | DONE | [PR 18](https://github.com/GhostGQ/challenge-engine/pull/18), CI прошёл. Открыто: cookie в Firefox, проверки развёртывания ENG-018 |
-| ENG-017 | Готовый Workspace в npm | REVIEW | `ChallengeWorkspace`, контракт редактора, `createMonacoEditor`, публичные `runner-js` и `editor-monaco`, пример `examples/js-workspace` с e2e. Перед выпуском поднять версию всех пакетов (RELEASE.md) |
+| ENG-017 | Готовый Workspace в npm | DONE | [PR 19](https://github.com/GhostGQ/challenge-engine/pull/19), CI прошёл. Перед выпуском поднять версию всех пакетов (RELEASE.md) |
+| ENG-018 | Сборка sandbox и проверка версии | REVIEW | Пакет `@challenge-engine/sandbox` с командами `build` и `check`, проверка версии в runner-js, `pnpm test:deployed`, DEPLOY_SANDBOX.md. Ждёт развёртывания на Cloudflare Pages и прогона по https |
 
 ## Решённые вопросы
 

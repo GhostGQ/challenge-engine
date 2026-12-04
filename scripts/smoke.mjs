@@ -7,15 +7,18 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
 import process from 'node:process';
+import { URL } from 'node:url';
 
 const root = join(import.meta.dirname, '..');
-const names = ['core', 'editor-monaco', 'protocol', 'react', 'runner-js', 'test-utils'];
+const names = ['core', 'editor-monaco', 'protocol', 'react', 'runner-js', 'sandbox', 'test-utils'];
 const packages = names.map((name) => `@challenge-engine/${name}`);
 const allowed = /^package\/(package\.json|README\.md|LICENSE|styles\.css|dist\/[\w-]+\.(js|d\.ts))$/;
+// The sandbox package: a CLI, the header builder and a prebuilt template, no source.
+const sandboxFiles = /^package\/(bin\/challenge-engine-sandbox\.mjs|cli\.mjs|headers\.(mjs|d\.mts)|dist\/(index\.html|bootstrap\.js|template\.json))$/;
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const step = (text) => console.log(`smoke: ${text}`);
-const output = (command, args) => execFileSync(command, args, { encoding: 'utf8' });
+const output = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', ...options });
 
 function run(command, args, cwd) {
   execFileSync(command, args, { cwd, stdio: 'inherit', timeout: 300_000 });
@@ -33,7 +36,8 @@ function checkTarball(path) {
   const files = output('tar', ['-tzf', path]).trim().split('\n');
   const manifest = JSON.parse(output('tar', ['-xzOf', path, 'package/package.json']));
   const { name, version } = manifest;
-  for (const file of files) assert(allowed.test(file), `${name}: unexpected file ${file}`);
+  const pattern = name === '@challenge-engine/sandbox' ? new RegExp(`${allowed.source}|${sandboxFiles.source}`) : allowed;
+  for (const file of files) assert(pattern.test(file), `${name}: unexpected file ${file}`);
   for (const file of ['package.json', 'README.md', 'LICENSE']) {
     assert(files.includes(`package/${file}`), `${name}: no ${file}`);
   }
@@ -135,6 +139,7 @@ test('test-utils and protocol load', () => {
 `,
   'run.mjs': `
 import { strict as assert } from 'node:assert';
+import { readFileSync } from 'node:fs';
 assert.equal(typeof globalThis.window, 'undefined');
 assert.equal(typeof globalThis.document, 'undefined');
 const { createChallengeController, createRunnerRegistry } = await import('@challenge-engine/core');
@@ -143,8 +148,13 @@ assert.equal(typeof react.ChallengeProvider, 'function');
 assert.equal(typeof react.useChallenge, 'function');
 // Server-side imports: no window, no Monaco until mount.
 const { createMonacoEditor } = await import('@challenge-engine/editor-monaco');
-const { createJsRunner, jsFunctionProfile } = await import('@challenge-engine/runner-js');
+const { createJsRunner, jsFunctionProfile, isSupportedSandboxRuntime } = await import('@challenge-engine/runner-js');
 assert.equal(typeof createJsRunner, 'function');
+const { sandboxHeaders } = await import('@challenge-engine/sandbox/headers');
+const headers = sandboxHeaders({ scriptUrl: 'https://sandbox.example.test/v/bootstrap.js', allowedOrigins: ['https://app.example.test'] });
+assert(headers['Content-Security-Policy'].includes('frame-ancestors https://app.example.test;'));
+const sandboxVersion = JSON.parse(readFileSync('node_modules/@challenge-engine/sandbox/package.json', 'utf8')).version;
+assert(isSupportedSandboxRuntime(sandboxVersion), 'runner-js must accept the sandbox of the same release');
 const { createElement } = await import('react');
 const { renderToString } = await import('react-dom/server');
 const html = renderToString(
@@ -222,6 +232,7 @@ try {
   );
   for (const name of names) rmSync(join(root, 'packages', name, 'dist'), { recursive: true, force: true });
   run('pnpm', ['exec', 'tsc', '-b'], root);
+  run('pnpm', ['--filter', '@challenge-engine/sandbox', 'build'], root);
 
   step('pack');
   const consumer = join(temp, 'consumer');
@@ -310,6 +321,23 @@ try {
 
   step('vitest');
   run('pnpm', ['exec', 'vitest', 'run'], consumer);
+
+  step('sandbox CLI');
+  const site = join(temp, 'sandbox-site');
+  const url = output('npx', ['--no', '--', 'challenge-engine-sandbox', 'build', '--url', 'https://sandbox.example.test', '--hosts', 'https://app.example.test', '--out', site], { cwd: consumer }).trim();
+  assert.match(url, /^https:\/\/sandbox\.example\.test\/\d+\.\d+\.\d+-[0-9a-f]{8}\/$/);
+  const folder = new URL(url).pathname.slice(1, -1);
+  assert.deepEqual(readdirSync(site).sort(), ['_headers', folder, 'nginx.conf'].sort());
+  assert.deepEqual(readdirSync(join(site, folder)).sort(), ['bootstrap.js', 'index.html', 'manifest.json']);
+  const manifest = readJson(join(site, folder, 'manifest.json'));
+  assert.equal(manifest.htmlUrl, url);
+  assert.deepEqual(manifest.hosts, ['https://app.example.test']);
+  assert.equal(folder, `${manifest.version}-${manifest.files['bootstrap.js'].slice(0, 8)}`);
+  const rules = readFileSync(join(site, '_headers'), 'utf8');
+  assert(rules.includes(`/${folder}/*\n`), rules);
+  assert(rules.includes(`script-src ${manifest.scriptUrl} blob:;`), rules);
+  assert(rules.includes('frame-ancestors https://app.example.test;'), rules);
+  assert(rules.includes('Cache-Control: public, max-age=31536000, immutable'), rules);
   step('ok');
 } finally {
   rmSync(temp, { recursive: true, force: true });

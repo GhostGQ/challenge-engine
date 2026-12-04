@@ -7,6 +7,8 @@ const LONG = { initMs: 5000, totalMs: 20_000 };
 const RUNTIME_MS = 3000;
 /** Max gap of the host ticker while a run works, as in SP-01. */
 const GAP_LIMIT_MS = 250;
+// Firefox coarsens performance.now() and can fire a timer about 1 ms early: a 3000 ms deadline reads as 2999.
+const TIMER_SLACK_MS = 2;
 
 /** One test file with `body` inside `({ test, expect }) => { ... }`. */
 const tests = (body, requiredTestIds) => ({
@@ -131,7 +133,7 @@ test('d. a log flood in an infinite loop: soft timeout, capped logs, the host st
     diagnostics: [{ severity: 'error', code: 'time_limit', message: 'The code ran longer than 3 s.' }],
   });
   expect(out.result.logs).toHaveLength(200);
-  expect(out.result.durationMs).toBeGreaterThanOrEqual(RUNTIME_MS);
+  expect(out.result.durationMs).toBeGreaterThanOrEqual(RUNTIME_MS - TIMER_SLACK_MS);
   expect(out.ms).toBeLessThan(RUNTIME_MS + 1500);
   expect(out.gap).toBeLessThan(GAP_LIMIT_MS);
   // The bootstrap answered: the runner stays, its iframe goes with the run (one iframe per run).
@@ -158,8 +160,8 @@ test('e. a test that never settles: timeout with the finished tests, the host de
     diagnostics: [{ severity: 'error', code: 'time_limit' }],
   });
   expect(out.result.tests).toHaveLength(1);
-  expect(out.result.durationMs).toBeGreaterThanOrEqual(RUNTIME_MS);
-  expect(out.ms).toBeGreaterThanOrEqual(RUNTIME_MS);
+  expect(out.result.durationMs).toBeGreaterThanOrEqual(RUNTIME_MS - TIMER_SLACK_MS);
+  expect(out.ms).toBeGreaterThanOrEqual(RUNTIME_MS - TIMER_SLACK_MS);
   expect(out.ms).toBeLessThan(RUNTIME_MS + 1500);
   await expect(page.locator('#status')).toContainText('timeout: The code ran longer than 3 s.');
 });

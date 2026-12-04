@@ -1,5 +1,5 @@
 // ENG-011 and ENG-012: the real harness in the real sandbox build, through core and runner-js on the host page.
-import { expect, openHost, requests, SECURITY, test } from './fixtures.mjs';
+import { expect, MANIFEST, openHost, requests, SECURITY, test } from './fixtures.mjs';
 
 /** A test bundle. `files` maps a path to the test file source. */
 function bundle(files, requiredTestIds, optionalTestIds) {
@@ -444,9 +444,9 @@ test('o. diagnostics from user code are shown as text', SECURITY, async ({ page 
   await expect(page.locator('#status')).toContainText(`runtime_error: Error: ${html}`);
   expect(await page.locator('#status img, #status script').count()).toBe(0);
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
-  // The sandbox iframe served only its two files.
+  // The sandbox iframe loaded only its two files.
   const log = (await requests()).filter((entry) => entry.server === 'sandbox');
-  expect(new Set(log.map((entry) => entry.path))).toEqual(new Set(['/bootstrap.html', '/bootstrap.js']));
+  expect(new Set(log.map((entry) => entry.path))).toEqual(new Set([MANIFEST.htmlUrl, MANIFEST.scriptUrl].map((url) => new URL(url).pathname)));
 });
 
 // ENG-012: assertions.

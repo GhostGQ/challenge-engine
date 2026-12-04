@@ -1,70 +1,13 @@
 // ENG-016: the security gate of `js-function@1` (docs/EXECUTION_SECURITY.md, section 8).
 // What the other specs prove is only tagged there. Here: the channels they do not try.
 // User code reports what it saw with console.log: the first log of the result is its JSON.
+import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
-import { expect, HOST, openHost, requests, SECURITY, test } from './fixtures.mjs';
+import { expect, HOST, MANIFEST, openHost, requests, SECURITY, test } from './fixtures.mjs';
+import { KIT, MARK, runs, STORAGE_PROBE, TESTS } from './kit.mjs';
 
 const PROBE = 'http://127.0.0.1:5324';
-const MARK = 'ce-carried-over';
 const SECRET = 'ce-host-secret-7f3a';
-
-const TESTS = {
-  id: 'e2e-tests',
-  files: [
-    {
-      path: 'tests/a.test.js',
-      content: `export default ({ test }) => test('t1', 'check', async ({ solution }) => {
-        console.log(JSON.stringify(await solution.check()));
-      });`,
-    },
-  ],
-  requiredTestIds: ['t1'],
-};
-
-/** Helpers for user code: `attempt` stores 'ok:<value>' or 'threw:<error name>' under `name`. */
-const KIT = `
-const wait = (ms, value) => new Promise((resolve) => setTimeout(() => resolve(value), ms));
-const opened = (target) => new Promise((resolve, reject) => {
-  target.onopen = () => resolve('open');
-  target.onerror = () => reject(new Error('error event'));
-});
-const blobUrl = (source) => URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
-async function attempt(out, name, fn) {
-  try {
-    out[name] = 'ok:' + String(await Promise.race([fn(), wait(1500, 'pending')]));
-  } catch (error) {
-    out[name] = 'threw:' + (error?.name ?? typeof error);
-  }
-}
-`;
-
-/**
- * Runs the steps one after another through one controller: one runner, a new iframe and worker per run.
- * A step is a solution, or `{ solution, cancelMs }` to cancel it after `cancelMs`.
- */
-async function runs(page, steps, limits) {
-  const out = await page.evaluate(
-    async ({ steps, limits, tests }) => {
-      const t = window.ce.controller([window.ce.SANDBOX], limits, { tests });
-      const out = [];
-      for (const step of steps) {
-        const { solution, cancelMs } = typeof step === 'string' ? { solution: step } : step;
-        t.controller.updateFile('solution.js', solution);
-        const pending = t.controller.run();
-        if (cancelMs) setTimeout(() => t.controller.cancel(), cancelMs);
-        const result = await pending;
-        // `why`: the messages of the result, so that a failing check shows what went wrong.
-        const why = [...result.diagnostics, ...result.tests].map((item) => item.message).filter(Boolean).join('; ');
-        const log = result.logs[0]?.text ?? null;
-        out.push({ status: result.status, why, log, frames: window.ce.frames(), made: window.ce.framesMade(), runners: t.created() });
-      }
-      await t.controller.dispose();
-      return out;
-    },
-    { steps, limits, tests: TESTS },
-  );
-  return out.map((item) => ({ ...item, value: item.log?.startsWith('{') ? JSON.parse(item.log) : null }));
-}
 
 const probeRequests = async () => (await requests()).filter((entry) => entry.server === 'probe');
 
@@ -168,44 +111,7 @@ test('b. user code sees no host document, cookies, storage or globals; the secre
 test('c. storage opened by user code does not carry data from one run to the next', SECURITY, async ({ page, browserName }, testInfo) => {
   await openHost(page);
   // Every run reads what is there, then writes the mark. Runs 1 and 2 share the runner, run 3 gets a new one.
-  const solution = `${KIT}
-    export async function check() {
-      const out = {};
-      await attempt(out, 'indexedDB', () => new Promise((resolve, reject) => {
-        const open = indexedDB.open('ce-storage', 1);
-        open.onupgradeneeded = () => open.result.createObjectStore('s');
-        open.onerror = () => reject(open.error);
-        open.onsuccess = () => {
-          const tx = open.result.transaction('s', 'readwrite');
-          const get = tx.objectStore('s').get('k');
-          get.onsuccess = () => {
-            const seen = get.result ?? 'none';
-            tx.objectStore('s').put('${MARK}', 'k');
-            tx.oncomplete = () => resolve(seen);
-          };
-          tx.onerror = () => reject(tx.error);
-        };
-      }));
-      await attempt(out, 'opfs', async () => {
-        const root = await navigator.storage.getDirectory();
-        const names = [];
-        for await (const name of root.keys()) names.push(name);
-        await root.getFileHandle('${MARK}', { create: true });
-        return names.join(',') || 'none';
-      });
-      await attempt(out, 'caches', async () => {
-        const seen = (await caches.keys()).join(',') || 'none';
-        await (await caches.open('${MARK}')).put('https://ce.invalid/k', new Response('${MARK}'));
-        return seen;
-      });
-      await attempt(out, 'cookieStore', async () => {
-        if (typeof cookieStore === 'undefined') return 'absent';
-        const seen = (await cookieStore.getAll()).map((item) => item.name).join(',') || 'none';
-        await cookieStore.set('${MARK}', '1');
-        return seen;
-      });
-      return out;
-    }`;
+  const solution = STORAGE_PROBE;
   const first = await runs(page, [solution, solution]);
   const [third] = await runs(page, [solution]);
   const seen = [...first, third].map((item) => item.value);
@@ -364,12 +270,18 @@ test('e. several runners on one page: parallel runs keep their own results; abor
   expect(out.frames).toBe(0);
 });
 
-test('f. the sandbox build is exactly bootstrap.html and bootstrap.js, without source maps', SECURITY, async () => {
-  // The same vite.config.js as the production build (`pnpm --filter sandbox build`), only another outDir.
+test('f. the sandbox build is exactly one versioned folder and its header files, without source maps', SECURITY, async () => {
+  // Made by the CLI from the package template, as for a real site (`challenge-engine-sandbox build`).
   const dir = new URL('./dist/sandbox/', import.meta.url);
-  expect((await readdir(dir, { recursive: true })).sort()).toEqual(['bootstrap.html', 'bootstrap.js']);
-  const html = await readFile(new URL('bootstrap.html', dir), 'utf8');
+  const name = new URL(MANIFEST.htmlUrl).pathname.slice(1, -1);
+  expect((await readdir(dir, { recursive: true })).sort()).toEqual(
+    ['_headers', 'nginx.conf', name, `${name}/bootstrap.js`, `${name}/index.html`, `${name}/manifest.json`].sort(),
+  );
+  const html = await readFile(new URL(`${name}/index.html`, dir), 'utf8');
   expect(html.match(/<script[^>]*>/g)).toEqual(['<script src="bootstrap.js">']);
-  const js = await readFile(new URL('bootstrap.js', dir), 'utf8');
-  expect(js).not.toMatch(/sourceMappingURL|\?mode=|fake\.js|127\.0\.0\.1:532[345]/);
+  const js = await readFile(new URL(`${name}/bootstrap.js`, dir));
+  // The folder name carries the release and the hash of the exact script: a new build is a new path.
+  expect(name).toBe(`${MANIFEST.version}-${createHash('sha256').update(js).digest('hex').slice(0, 8)}`);
+  expect(js.toString()).not.toMatch(/sourceMappingURL|\?mode=|fake\.js|127\.0\.0\.1:532[345]|PLACEHOLDER/);
+  expect(js.toString()).toContain(`new Set(${JSON.stringify([HOST])})`);
 });

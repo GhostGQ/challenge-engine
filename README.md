@@ -4,7 +4,7 @@ Challenge Engine помогает встроить упражнение по п�
 Библиотека хранит код ученика, запускает проверку, отменяет её и отдаёт результат.
 Есть готовый экран `ChallengeWorkspace`, а можно сделать свой поверх `useChallenge`.
 
-**Главное ограничение:** код на JavaScript проверяет `@challenge-engine/runner-js`, но только в связке с вашим sandbox на отдельном сайте и пока только для локальной разработки. Проверки развёртывания sandbox (ENG-018) ещё не готовы. Пакеты `runner-js` и `editor-monaco` выйдут в npm с версией 0.2.0, сейчас их можно поставить [из архивов](docs/INTEGRATION.md#поставить-из-архивов).
+**Главное ограничение:** код на JavaScript проверяет `@challenge-engine/runner-js`, но только в связке с вашим sandbox на отдельном сайте. Sandbox собирает и проверяет пакет `@challenge-engine/sandbox` ([как развернуть](docs/DEPLOY_SANDBOX.md)). Проверка на настоящем развёртывании по https ещё не проводилась. Пакеты `runner-js`, `editor-monaco` и `sandbox` выйдут в npm с версией 0.2.0, сейчас их можно поставить [из архивов](docs/INTEGRATION.md#поставить-из-архивов).
 
 ## Установка
 
@@ -154,13 +154,13 @@ Workers Monaco, тексты, тема и что разместить у себ�
 | React: `ChallengeProvider` и `useChallenge` | Работает |
 | Готовый экран `ChallengeWorkspace`: редактор, кнопки, тесты, консоль, стили | Работает |
 | Редактор Monaco (`editor-monaco`) | Работает |
-| Запуск кода на JavaScript (`runner-js` и свой sandbox) | Работает, только для локальной разработки до ENG-018 |
+| Запуск кода на JavaScript (`runner-js` и свой sandbox) | Работает локально. Сборка и проверка развёртывания готовы (`@challenge-engine/sandbox`, `pnpm test:deployed`), настоящее развёртывание по https ещё не проверено |
 | Использование без React | Работает |
 | Общие тесты для своего runner | Работают |
 | Демо с редактором Monaco | Работает. Код на JavaScript выполняет после `pnpm dev` |
 | Запуск кода на TypeScript и React | Нет |
 | Проверка на сервере | Нет |
-| Пакеты в npm | Версия 0.1.0 без `runner-js` и `editor-monaco`, [как поставить](#установка) |
+| Пакеты в npm | Версия 0.1.0 без `runner-js`, `editor-monaco` и `sandbox`, [как поставить](#установка) |
 
 Раздел 7 в [CHALLENGE_ENGINE.md](docs/CHALLENGE_ENGINE.md) показывает компоненты шире, чем есть. В коде пока `ChallengeWorkspace` и `ChallengeEditor`, без отдельных кнопок, preview и панели diagnostics.
 
@@ -186,6 +186,7 @@ pnpm dev
 | `@challenge-engine/core` | Всегда: создаёт список runner, управляет запуском |
 | `@challenge-engine/react` | Если приложение на React 19. Готовый экран и стили |
 | `@challenge-engine/runner-js` | Чтобы выполнять JavaScript. Нужен свой sandbox на отдельном сайте |
+| `@challenge-engine/sandbox` | Чтобы собрать и проверить этот sandbox: `npx @challenge-engine/sandbox build`, потом `check`. В приложение не импортируют |
 | `@challenge-engine/editor-monaco` | Если нужен редактор Monaco. Без него будет обычный `<textarea>` |
 | `@challenge-engine/test-utils` | Если пишете свой runner. Только для тестов |
 | `@challenge-engine/protocol` | Отдельно не импортируют: `core` отдаёт всё его содержимое |
@@ -195,6 +196,7 @@ pnpm dev
 - [Как пользоваться](docs/USAGE.md): данные, поля, методы, поведение.
 - [Как встроить в проект](docs/INTEGRATION.md): установка, редактор, черновики, сервер, свой runner.
 - [Правила безопасности](docs/EXECUTION_SECURITY.md): прочитать до запуска чужого кода.
+- [Как развернуть sandbox](docs/DEPLOY_SANDBOX.md): Cloudflare Pages, nginx, заголовки, проверка.
 - [Изменения](CHANGELOG.md), [как выпустить пакеты](docs/RELEASE.md).
 - [Карта проекта](docs/PROJECT_MAP.md), [статус задач](docs/BACKLOG.md), [правила для разработчиков](AGENTS.md).
 

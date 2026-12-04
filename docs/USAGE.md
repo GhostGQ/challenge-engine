@@ -169,7 +169,7 @@ export const challenge: ChallengeDefinition = {
 
 ## Профиль JavaScript
 
-Runner для JavaScript (`@challenge-engine/runner-js`, профиль `js-function`, версия 1) выйдет в npm с 0.2.0. До проверок развёртывания sandbox (ENG-018) он только для локальной разработки. Вот как для него пишут задачу.
+Runner для JavaScript (`@challenge-engine/runner-js`, профиль `js-function`, версия 1) выйдет в npm с 0.2.0. Ему нужен ваш sandbox на отдельном сайте: как его собрать, развернуть и проверить, написано в [DEPLOY_SANDBOX.md](DEPLOY_SANDBOX.md). Включайте профиль для пользователей только после `check` и `pnpm test:deployed`. Вот как для него пишут задачу.
 
 - Код ученика лежит в файле `solution.js`. Это ES-модуль, тесты получают его экспорты.
 - Каждый файл тестов — ES-модуль. Его экспорт по умолчанию регистрирует тесты.
@@ -195,7 +195,7 @@ export default ({ test, expect }) => {
 
 То же на готовом экране, как у стороннего проекта: `pnpm --filter js-workspace dev` (страница `http://localhost:5341`, sandbox `http://127.0.0.1:5342`). Код примера: [examples/js-workspace](../examples/js-workspace).
 
-Адрес sandbox playground берёт из `VITE_SANDBOX_URL` при сборке. Без него (GitHub Pages, `pnpm build`) все задачи — демо, и страница пишет об этом. Если sandbox не ответил, запуск заканчивается ошибкой, а не демо-ответом.
+Адрес sandbox playground берёт из `VITE_SANDBOX_URL` при сборке. `pnpm dev` получает его из вывода `challenge-engine-sandbox build`. Без него (`pnpm build`, GitHub Pages без переменной `SANDBOX_URL`) все задачи — демо, и страница пишет об этом. Если sandbox не ответил, запуск заканчивается ошибкой, а не демо-ответом.
 
 ### Проверки
 
@@ -265,7 +265,7 @@ test('t4', 'использует this', ({ solution }) => {
 
 `runtime_error` важнее `wrong_answer`. Тест, который сам бросает `throw new Error(...)`, тоже считается ошибкой выполнения. Для проверок используйте `expect`.
 
-Каждый запуск идёт в новом worker, каждый тест получает новую копию `solution.js`. Импорт других файлов пока не поддерживается. Подробно: [apps/sandbox/README.md](../apps/sandbox/README.md#профиль-js-function-версия-1).
+Каждый запуск идёт в новом worker, каждый тест получает новую копию `solution.js`. Импорт других файлов пока не поддерживается. Подробно: [README пакета sandbox](../packages/sandbox/README.md#профиль-js-function-версия-1).
 
 ### Логи и время
 
@@ -334,7 +334,8 @@ globalThis.MonacoEnvironment = {
     label === 'javascript' || label === 'typescript' ? new TypeScriptWorker() : new EditorWorker(),
 };
 
-// Всё ниже — один раз, вне компонентов. Адрес sandbox из настроек сборки, не из задачи.
+// Всё ниже — один раз, вне компонентов. Адрес sandbox из настроек сборки, не из задачи:
+// его печатает `challenge-engine-sandbox build`, например https://ce-sandbox.pages.dev/0.2.0-1a2b3c4d/
 const sandboxUrl = import.meta.env.VITE_SANDBOX_URL;
 const limits = { initMs: 15_000, totalMs: 20_000 };
 const registry = createRunnerRegistry([

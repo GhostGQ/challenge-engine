@@ -3,12 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "pnpm build:sandbox && (pnpm sandbox & VITE_SANDBOX_URL=http://127.0.0.1:5342/bootstrap.html vite --port 5341 --strictPort)",
+    "dev": "pnpm build:sandbox && (pnpm sandbox & VITE_SANDBOX_URL=$(cat e2e/dist/sandbox-url) vite --port 5341 --strictPort)",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "build:sandbox": "CE_ALLOWED_ORIGINS=http://localhost:5341 pnpm --filter sandbox exec vite build --outDir \"$PWD/e2e/dist/sandbox\" --emptyOutDir",
-    "sandbox": "CE_SANDBOX_PORT=5342 CE_ALLOWED_ORIGINS=http://localhost:5341 CE_SANDBOX_DIR=\"$PWD/e2e/dist/sandbox\" pnpm --filter sandbox serve",
-    "build:e2e": "pnpm build:sandbox && VITE_SANDBOX_URL=http://127.0.0.1:5342/bootstrap.html vite build --outDir e2e/dist/page --emptyOutDir",
+    "build:sandbox": "pnpm --filter @challenge-engine/sandbox build && rm -rf e2e/dist/sandbox && mkdir -p e2e/dist && challenge-engine-sandbox build --allow-http --url http://127.0.0.1:5342 --hosts http://localhost:5341 --out e2e/dist/sandbox > e2e/dist/sandbox-url",
+    "sandbox": "CE_SANDBOX_DIR=\"$PWD/e2e/dist/sandbox\" pnpm --filter sandbox serve",
+    "build:e2e": "pnpm build:sandbox && VITE_SANDBOX_URL=$(cat e2e/dist/sandbox-url) vite build --outDir e2e/dist/page --emptyOutDir",
     "test:e2e": "pnpm build:e2e && playwright test"
   },
   "dependencies": {
@@ -21,6 +21,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@challenge-engine/sandbox": "workspace:*",
     "@playwright/test": "1.65.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

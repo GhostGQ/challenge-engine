@@ -8,6 +8,8 @@
     "tsBuildInfoFile": "node_modules/.cache/check.tsbuildinfo"
   },
   "include": ["packages/*/test"],
+  // packages/sandbox is built by Vite, not tsc: its own tsconfig.json checks its source and tests.
+  "exclude": ["packages/sandbox"],
   "references": [
     { "path": "packages/protocol" },
     { "path": "packages/core" },

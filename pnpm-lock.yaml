@@ -57,6 +57,9 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
     devDependencies:
+      '@challenge-engine/sandbox':
+        specifier: workspace:*
+        version: link:../../packages/sandbox
       '@challenge-engine/test-utils':
         specifier: workspace:*
         version: link:../../packages/test-utils
@@ -80,10 +83,6 @@ importers:
         version: 8.4.1
 
   apps/sandbox:
-    dependencies:
-      '@challenge-engine/protocol':
-        specifier: workspace:*
-        version: link:../../packages/protocol
     devDependencies:
       '@challenge-engine/core':
         specifier: workspace:*
@@ -91,6 +90,9 @@ importers:
       '@challenge-engine/runner-js':
         specifier: workspace:*
         version: link:../../packages/runner-js
+      '@challenge-engine/sandbox':
+        specifier: workspace:*
+        version: link:../../packages/sandbox
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2
@@ -122,6 +124,9 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
     devDependencies:
+      '@challenge-engine/sandbox':
+        specifier: workspace:*
+        version: link:../../packages/sandbox
       '@playwright/test':
         specifier: 1.65.2
         version: 1.65.2
@@ -187,6 +192,15 @@ importers:
       '@challenge-engine/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/sandbox:
+    devDependencies:
+      '@challenge-engine/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      vite:
+        specifier: ^8.4.1
+        version: 8.4.1
 
   packages/test-utils:
     dependencies:

@@ -21,6 +21,7 @@
 | `docs/adr/` | Важные решения | ADR-001, ADR-002, ADR-006, ADR-008, ADR-009 приняты |
 | `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает. `pnpm audit` (high и выше), тесты e2e в Chromium и Firefox, в том числе gate `@security` |
 | `.github/workflows/pages.yml` | Публикация playground на GitHub Pages | Только ручной запуск, [страница открыта](https://ghostgq.github.io/challenge-engine/). Переменная репозитория `SANDBOX_URL` включает настоящий runner, пока не задана |
+| `.github/workflows/sandbox-deploy.yml` | Развёртывание sandbox на Cloudflare Pages, `check` и `pnpm test:deployed` | Только ручной запуск. Секреты `CLOUDFLARE_API_TOKEN` и `CLOUDFLARE_ACCOUNT_ID`. Адрес в итогах запуска |
 | `.github/workflows/release.yml` | Публикация пакетов в npm | Только ручной запуск, ещё не запускался. Перед публикацией `pnpm audit` и `pnpm test:security` в Chromium и Firefox |
 | `spikes/sp-01-js-worker` | Эксперимент SP-01: запуск чужого JS в изолированном worker | Стенд и тесты Playwright, `pnpm spike:sp01`. Не в CI, не в пакетах |
 | `spikes/sp-05-monaco` | Эксперимент SP-05: редактор Monaco, модели файлов, снимок, очистка | Стенд и тесты Playwright, `pnpm spike:sp05`. Не в CI, не в пакетах |

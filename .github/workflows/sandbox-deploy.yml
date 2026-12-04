@@ -5,8 +5,6 @@ name: Deploy sandbox
 
 on:
   workflow_dispatch:
-  push:
-    branches: [feat/ENG-018-sandbox-deploy] # temporary: first run before the workflow is on main
 
 permissions:
   contents: read

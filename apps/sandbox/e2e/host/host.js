@@ -43,6 +43,16 @@ function show(state) {
   document.getElementById('status').textContent = result
     ? `${result.status}: ${result.diagnostics.map((item) => item.message).join('; ')}`
     : '';
+  // Failed tests with expected/actual, one line each.
+  const tests = document.getElementById('tests');
+  tests.textContent = '';
+  for (const test of result?.tests ?? []) {
+    if (test.status !== 'failed') continue;
+    const line = document.createElement('div');
+    const details = 'expected' in test ? ` | expected: ${test.expected} | actual: ${test.actual}` : '';
+    line.textContent = `${test.testId} [${test.phase}] ${test.message ?? ''}${details}`;
+    tests.append(line);
+  }
   const out = document.getElementById('logs');
   out.textContent = '';
   for (const log of logs) {

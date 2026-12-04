@@ -12,6 +12,8 @@ import {
 } from '@challenge-engine/protocol';
 // The harness as text: it runs only inside the worker, never on this page.
 import HARNESS from './harness.js?raw';
+// The assertions for the tests, an ES module with no imports. The harness imports it from blob: in the worker.
+import ASSERTIONS from './expect.js?raw';
 import { ENTRY, failure, resultFromHarness } from './result.js';
 
 // Set at build time from CE_ALLOWED_ORIGINS and package.json (vite.config.js).
@@ -73,6 +75,7 @@ function start(host: MessagePort, request: ExecutionRequest): void {
   const { tests } = request;
   const job = {
     port: channel.port2,
+    assertions: ASSERTIONS,
     solution: entry.content,
     // Path order, so every run evaluates the test files the same way.
     tests: [...tests.files].sort((a, b) => (a.path < b.path ? -1 : 1)),

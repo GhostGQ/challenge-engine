@@ -313,5 +313,6 @@ Unit: registry, state transitions, schema, cancellation, timeout, result normali
 - ADR-005 browser compatibility, лимиты, правила телеметрии и хранение черновиков host.
 - ADR-006 public API, ownership и lifecycle, packaging/registry/license/release train; серверный runner только отдельным проектированием.
 - ADR-007 sandbox distribution, handshake, host integration, CSS/i18n и compatibility matrix.
+- ADR-008 editor: Monaco, модели файлов, snapshot, cleanup, требования к CSP host.
 
 Критерии и последовательность: ENGINE_ROADMAP.md. Источники для spike: [TypeScript Compiler API](https://github.com/microsoft/TypeScript/wiki/Using-the-Compiler-API), [Monaco](https://microsoft.github.io/monaco-editor/), [Sandpack](https://sandpack.codesandbox.io/), [Testing Library](https://testing-library.com/docs/react-testing-library/intro/). Конкретные версии и совместимость не подтверждены реализацией.

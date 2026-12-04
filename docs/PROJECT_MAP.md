@@ -13,11 +13,12 @@
 | `docs/USAGE.md` | Как пользоваться библиотекой | Заполнено |
 | `docs/INTEGRATION.md` | Как встроить в другой проект | Заполнено |
 | `docs/` | Спецификации, карта, backlog | Заполнено |
-| `docs/adr/` | Важные решения | ADR-001, ADR-006 приняты, ADR-002 предложен |
+| `docs/adr/` | Важные решения | ADR-001, ADR-006 приняты, ADR-002 и ADR-008 предложены |
 | `.github/workflows/ci.yml` | Автоматические проверки на GitHub | Работает |
 | `.github/workflows/pages.yml` | Публикация playground на GitHub Pages | Только ручной запуск, [страница открыта](https://ghostgq.github.io/challenge-engine/) |
 | `.github/workflows/release.yml` | Публикация пакетов в npm | Только ручной запуск, ещё не запускался |
 | `spikes/sp-01-js-worker` | Эксперимент SP-01: запуск чужого JS в изолированном worker | Стенд и тесты Playwright, `pnpm spike:sp01`. Не в CI, не в пакетах |
+| `spikes/sp-05-monaco` | Эксперимент SP-05: редактор Monaco, модели файлов, снимок, очистка | Стенд и тесты Playwright, `pnpm spike:sp05`. Не в CI, не в пакетах |
 | `scripts/smoke.mjs` | Проверка архивов в новом проекте | Запускается через `pnpm smoke` |
 | `docs/RELEASE.md` | Как выпустить пакеты | Заполнено |
 | `CHANGELOG.md`, `LICENSE` | Изменения и лицензия MIT | Последняя версия в списке: 0.1.0 |

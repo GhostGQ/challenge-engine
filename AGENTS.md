@@ -26,6 +26,7 @@
 | `pnpm dev` | Запускает страницу превью, правки видны сразу |
 | `pnpm preview` | Собирает страницу как для GitHub Pages и открывает её |
 | `pnpm spike:sp01` | Тесты эксперимента SP-01 в Chrome, Firefox и WebKit. Нужен установленный Chrome и `pnpm --filter sp-01-js-worker exec playwright install firefox webkit` |
+| `pnpm spike:sp05` | Тесты эксперимента SP-05 (Monaco) в тех же браузерах |
 | `pnpm smoke` | Собирает архивы пакетов и проверяет их в новом проекте. Нужен интернет |
 | `pnpm release` | Запускает все проверки и публикует пакеты в npm. Только по просьбе владельца |
 

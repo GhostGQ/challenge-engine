@@ -191,7 +191,7 @@ export default ({ test, expect }) => {
 
 ### Попробовать в playground
 
-`pnpm dev` в корне запускает playground на `http://localhost:5173` и sandbox на `http://127.0.0.1:5320`. Это разные сайты, как требует runner. Задача «Функция once» выполняется по-настоящему, задачи на TypeScript и React остаются демо.
+`pnpm dev` в корне запускает playground на `http://localhost:5173` и sandbox на `http://127.0.0.1:5320`. Это разные сайты, как требует runner. Четыре задачи на JavaScript выполняются по-настоящему: `sum`, `once`, `debounce` и `promiseAll`. У каждой свой файл тестов в формате ADR-009. Задачи на TypeScript и React остаются демо.
 
 Адрес sandbox playground берёт из `VITE_SANDBOX_URL` при сборке. Без него (GitHub Pages, `pnpm build`) все задачи — демо, и страница пишет об этом. Если sandbox не ответил, запуск заканчивается ошибкой, а не демо-ответом.
 

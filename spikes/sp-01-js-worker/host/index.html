@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SP-01 host</title>
+    <script type="module" src="/host.js"></script>
+  </head>
+  <body>
+    <h1>SP-01: isolated JS worker</h1>
+    <p>Host page. User code never runs here. It runs in a worker inside a sandboxed cross-site iframe.</p>
+    <textarea id="code" rows="10" cols="80">export default async function (input) {
+  console.log('input', input);
+  await new Promise((r) => setTimeout(r, 100));
+  return input.a + input.b;
+}</textarea>
+    <div>
+      <button id="run" type="button">Run</button>
+      <button id="cancel" type="button">Cancel</button>
+      <button id="counter" type="button">Clicks: 0</button>
+      <span id="gap"></span>
+    </div>
+    <h2>Status</h2>
+    <pre id="status"></pre>
+    <h2>Logs</h2>
+    <div id="out"></div>
+    <div id="frame-slot"></div>
+  </body>
+</html>

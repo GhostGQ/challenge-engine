@@ -16,4 +16,17 @@ export default defineConfig(
       },
     },
   },
+  {
+    // SP-01 spike: plain JS for browser, worker and Node. Only globals are added; rules stay the same.
+    files: ['spikes/sp-01-js-worker/**/*.{js,mjs}'],
+    languageOptions: {
+      globals: Object.fromEntries(
+        [
+          'Blob', 'MessageChannel', 'URL', 'URLSearchParams', 'Worker', 'clearTimeout', 'console', 'crypto',
+          'document', 'fetch', 'location', 'performance', 'process', 'self', 'setInterval', 'setTimeout',
+          'structuredClone', 'window',
+        ].map((name) => [name, 'readonly']),
+      ),
+    },
+  },
 );

@@ -30,7 +30,7 @@
 | ENG-013 | Логи, ошибки и срок | DONE | [PR 15](https://github.com/GhostGQ/challenge-engine/pull/15), CI прошёл |
 | ENG-014 | Редактор Monaco, снимок, запуск, отмена, сброс | DONE | [PR 16](https://github.com/GhostGQ/challenge-engine/pull/16), CI прошёл |
 | ENG-015 | Задачи на JS и e2e | DONE | [PR 17](https://github.com/GhostGQ/challenge-engine/pull/17), CI прошёл |
-| ENG-016 | Проверка безопасности JS | REVIEW | `pnpm test:security`, 33 теста на браузер, таблица в EXECUTION_SECURITY.md. Новый iframe на запуск (дополнение ADR-002), override dompurify. Открыто: cookie в Firefox, проверки развёртывания ENG-018 |
+| ENG-016 | Проверка безопасности JS | DONE | [PR 18](https://github.com/GhostGQ/challenge-engine/pull/18), CI прошёл. Открыто: cookie в Firefox, проверки развёртывания ENG-018 |
 
 ## Решённые вопросы
 

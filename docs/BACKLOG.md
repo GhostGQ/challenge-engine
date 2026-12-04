@@ -18,6 +18,12 @@
 | ENG-008 | Пробная установка пакетов | DONE | [PR 8](https://github.com/GhostGQ/challenge-engine/pull/8), CI прошёл |
 | SP-06 | Установка в отдельный Vite-проект | DONE | [PR 8](https://github.com/GhostGQ/challenge-engine/pull/8), CI прошёл |
 
+## 0.2.0
+
+| ID | Задача | Статус | Примечание |
+|---|---|---|---|
+| SP-01 | Изолированный JS worker | REVIEW | Стенд `spikes/sp-01-js-worker`, [ADR-002](adr/002-js-sandbox.md) предложен. Chromium: принять, Firefox и Safari: отложить |
+
 ## Решённые вопросы
 
 | ID | Решение |

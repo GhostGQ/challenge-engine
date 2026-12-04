@@ -6,4 +6,7 @@ export type {
   RunnerRegistry,
   SourceFile,
 } from '@challenge-engine/core';
-export * from './provider.js';
+export { ChallengeProvider, useChallenge, type ChallengeProviderProps, type UseChallenge } from './provider.js';
+export { ChallengeEditor, type ChallengeEditorProps, type EditorAdapter, type EditorView } from './editor.js';
+export { ChallengeWorkspace, type ChallengeWorkspaceProps } from './workspace.js';
+export { enMessages, ruMessages, type WorkspaceMessages } from './messages.js';

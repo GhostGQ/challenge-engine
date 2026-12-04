@@ -14,7 +14,7 @@ vi.hoisted(() => {
   };
 });
 
-const { createMonacoWorkspace } = await import('@challenge-engine/editor-monaco');
+const { createMonacoWorkspace } = await import('@challenge-engine/editor-monaco/workspace');
 const { editor, Uri } = await import('monaco-editor/editor');
 const { typescriptDefaults } = await import('monaco-editor/languages/features/typescript/register');
 
@@ -139,4 +139,24 @@ test('dispose removes everything once, shared extra libs live until the last use
   expect(editor.getEditors()).toHaveLength(0);
   expect(b.container.childElementCount).toBe(0);
   expect(() => b.workspace.sync({ files: [] , activePath: 'solution.js' })).toThrow(/disposed/);
+});
+
+test('createMonacoEditor mounts a lazy workspace with its own id each time', async () => {
+  const { createMonacoEditor } = await import('@challenge-engine/editor-monaco');
+  const adapter = createMonacoEditor({ ariaLabel: 'Code' });
+  const changes: [string, string][] = [];
+  const files = [{ path: 'solution.js', content: 'x' }];
+  const mount = () =>
+    adapter.mount(document.body.appendChild(document.createElement('div')), {
+      files,
+      activePath: 'solution.js',
+      onChange: (path, content) => changes.push([path, content]),
+    });
+  const [a, b] = await Promise.all([mount(), mount()]);
+  expect(editor.getModels()).toHaveLength(2);
+  a.sync({ files: [{ path: 'solution.js', content: 'y' }], activePath: 'solution.js' });
+  expect(changes).toEqual([['solution.js', 'y']]);
+  a.dispose();
+  b.dispose();
+  expect(editor.getModels()).toHaveLength(0);
 });

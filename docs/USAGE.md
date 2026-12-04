@@ -2,9 +2,9 @@
 
 Здесь описано то, что есть в коде сейчас. Установка и пошаговая сборка экрана описаны в [INTEGRATION.md](INTEGRATION.md).
 
-Готовых кнопок, редактора и экрана нет. Библиотека даёт данные и действия, а показываете их вы. Такой подход называют headless.
+Есть готовый экран: [ChallengeWorkspace](#готовый-экран-challengeworkspace). Можно и без него: библиотека даёт данные и действия, а показываете их вы. Такой подход называют headless.
 
-Готового runner для настоящего кода тоже нет. В примерах используется маленький runner, который только сравнивает текст. [Его код](INTEGRATION.md#7-свой-runner).
+Код на JavaScript выполняет `@challenge-engine/runner-js` в вашем sandbox на отдельном сайте ([профиль JavaScript](#профиль-javascript)). В остальных примерах используется маленький runner, который только сравнивает текст. [Его код](INTEGRATION.md#7-свой-runner).
 
 ## Главные слова
 
@@ -169,7 +169,7 @@ export const challenge: ChallengeDefinition = {
 
 ## Профиль JavaScript
 
-Runner для JavaScript (`@challenge-engine/runner-js`, профиль `js-function`, версия 1) пока закрытый и не публикуется до 0.2.0. Вот как для него пишут задачу.
+Runner для JavaScript (`@challenge-engine/runner-js`, профиль `js-function`, версия 1) выйдет в npm с 0.2.0. До проверок развёртывания sandbox (ENG-018) он только для локальной разработки. Вот как для него пишут задачу.
 
 - Код ученика лежит в файле `solution.js`. Это ES-модуль, тесты получают его экспорты.
 - Каждый файл тестов — ES-модуль. Его экспорт по умолчанию регистрирует тесты.
@@ -192,6 +192,8 @@ export default ({ test, expect }) => {
 ### Попробовать в playground
 
 `pnpm dev` в корне запускает playground на `http://localhost:5173` и sandbox на `http://127.0.0.1:5320`. Это разные сайты, как требует runner. Четыре задачи на JavaScript выполняются по-настоящему: `sum`, `once`, `debounce` и `promiseAll`. У каждой свой файл тестов в формате ADR-009. Задачи на TypeScript и React остаются демо.
+
+То же на готовом экране, как у стороннего проекта: `pnpm --filter js-workspace dev` (страница `http://localhost:5341`, sandbox `http://127.0.0.1:5342`). Код примера: [examples/js-workspace](../examples/js-workspace).
 
 Адрес sandbox playground берёт из `VITE_SANDBOX_URL` при сборке. Без него (GitHub Pages, `pnpm build`) все задачи — демо, и страница пишет об этом. Если sandbox не ответил, запуск заканчивается ошибкой, а не демо-ответом.
 
@@ -312,6 +314,102 @@ test('t4', 'использует this', ({ solution }) => {
 | `reset()` | Возвращает начальные файлы |
 
 Методы `suspend`, `resume` и `dispose` здесь не нужны: Provider вызывает первые два сам.
+
+## Готовый экран: ChallengeWorkspace
+
+Редактор, кнопки «Run», «Cancel», «Reset», строка статуса, тесты, сообщения и консоль. Ctrl+Enter (на Mac ⌘+Enter) запускает проверку. Внутри — тот же `ChallengeProvider`, поэтому `onResult` вызывается ровно один раз на запуск, в том числе при отмене.
+
+```tsx
+import { createRunnerRegistry } from '@challenge-engine/core';
+import { createMonacoEditor } from '@challenge-engine/editor-monaco';
+import { ChallengeWorkspace, ruMessages } from '@challenge-engine/react';
+import '@challenge-engine/react/styles.css';
+import { createJsRunner, jsFunctionProfile } from '@challenge-engine/runner-js';
+import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
+import TypeScriptWorker from 'monaco-editor/language/typescript/ts.worker?worker';
+
+// Workers Monaco задаёт host, один раз на страницу. Они только читают код.
+globalThis.MonacoEnvironment = {
+  getWorker: (_, label) =>
+    label === 'javascript' || label === 'typescript' ? new TypeScriptWorker() : new EditorWorker(),
+};
+
+// Всё ниже — один раз, вне компонентов. Адрес sandbox из настроек сборки, не из задачи.
+const sandboxUrl = import.meta.env.VITE_SANDBOX_URL;
+const limits = { initMs: 15_000, totalMs: 20_000 };
+const registry = createRunnerRegistry([
+  {
+    profile: jsFunctionProfile,
+    limits,
+    createRunner: () => createJsRunner({ sandboxUrl, initTimeoutMs: limits.initMs }),
+  },
+]);
+const editor = createMonacoEditor();
+
+export function Task({ challenge }) {
+  return (
+    <ChallengeWorkspace
+      challenge={challenge}
+      registry={registry}
+      editor={editor}
+      messages={ruMessages}
+      onResult={(result) => saveAttempt(result)}
+    />
+  );
+}
+```
+
+В `vite.config.js` для workers нужен `worker: { format: 'es' }`. Рабочий пример целиком: [examples/js-workspace](../examples/js-workspace).
+
+| Свойство | Обязательно | Что делает |
+|---|---|---|
+| `challenge`, `registry` | Да | Как у `ChallengeProvider` |
+| `initialFiles`, `onFilesChange`, `onResult`, `onError` | Нет | Как у `ChallengeProvider` |
+| `editor` | Нет | Редактор, например `createMonacoEditor()`. Создайте один раз, вне компонента. Без него — обычный `<textarea>` |
+| `messages` | Нет | Тексты. Заменяют английские по одному: `{ ...ruMessages, run: 'Проверить' }` |
+| `theme` | Нет | `'light'` или `'dark'`. Без него тема системы |
+| `className` | Нет | Ещё один класс на корень |
+
+Что важно:
+
+- Результаты, логи и сообщения показываются только как текст.
+- Кнопки файлов появляются, только если редактируемых файлов больше одного. Файлы не из `editablePaths` в редакторе не открываются.
+- «Reset» вызывает `reset()`: возвращает начальный код. В Monaco Ctrl+Z возвращает черновик.
+- Если редактор не загрузился, ошибка уходит в `onError`, а вместо него появляется `<textarea>`.
+
+### Тексты
+
+`enMessages` — английские тексты, они по умолчанию. `ruMessages` — русские. Тип `WorkspaceMessages` перечисляет все строки, в том числе название каждого статуса (`statuses`) и фазы.
+
+### Стили
+
+`import '@challenge-engine/react/styles.css'` подключает стили явно. В них только классы `ce-*`, глобальных правил нет. Цвета задают свойства `--ce-*` на `.ce-workspace`, например `--ce-accent`. Высоту редактора — `--ce-editor-height` (по умолчанию 320px). Тёмная тема включается по `prefers-color-scheme` или через `theme`.
+
+В TypeScript 6 импорт CSS требует объявления типов. В Vite оно есть в `vite/client`.
+
+### Monaco
+
+`createMonacoEditor({ libs, ariaLabel, editorOptions })` загружает Monaco только при первом показе редактора, в браузере. Импорт пакета на сервере ничего не ломает. Каждый показ создаёт свои модели файлов.
+
+Monaco общий для всей страницы: workers, настройки TypeScript, тема, extraLibs. Тему меняет `editorOptions: { theme: 'vs-dark' }`, но сразу для всех редакторов страницы. Настройки TypeScript задавайте через `typescriptDefaults` из `monaco-editor/languages/features/typescript/register`. Этот импорт сразу загружает Monaco, поэтому делайте его только в браузере. Правила: [ADR-008](adr/008-editor-monaco.md).
+
+### Свой редактор
+
+`ChallengeEditor` показывает активный файл ближайшего `ChallengeProvider`. Ему можно дать любой объект с интерфейсом `EditorAdapter`:
+
+```ts
+const editor: EditorAdapter = {
+  mount(container, { files, activePath, onChange }) {
+    // Создайте редактор в container. Вызывайте onChange(path, content) на каждую правку, сразу.
+    return {
+      sync({ files, activePath }) {}, // изменения снаружи, например после reset()
+      dispose() {},
+    };
+  },
+};
+```
+
+`mount` может вернуть Promise. Если экран ушёл раньше, чем он выполнился, `ChallengeEditor` сам вызовет `dispose()` у опоздавшего редактора.
 
 ## Использование без React
 

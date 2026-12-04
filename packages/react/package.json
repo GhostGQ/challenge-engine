@@ -1,7 +1,7 @@
 {
   "name": "@challenge-engine/react",
   "version": "0.1.0",
-  "description": "React provider and hook for Challenge Engine. Does not include UI components or a runner that executes code yet.",
+  "description": "React components and hooks for Challenge Engine: a ready ChallengeWorkspace, ChallengeEditor, ChallengeProvider and useChallenge.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -16,19 +16,24 @@
     "challenge-engine",
     "coding-challenge",
     "react",
-    "headless"
+    "headless",
+    "workspace"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./styles.css": "./styles.css"
   },
   "files": [
     "dist",
-    "!dist/.tsbuildinfo"
+    "!dist/.tsbuildinfo",
+    "styles.css"
   ],
   "publishConfig": {
     "access": "public",

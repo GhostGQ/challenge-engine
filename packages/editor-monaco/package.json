@@ -1,26 +1,45 @@
 {
   "name": "@challenge-engine/editor-monaco",
   "version": "0.1.0",
-  "private": true,
-  "description": "Monaco editor adapter: one editor, one model per file, every change goes to the controller at once.",
+  "description": "Monaco editor for Challenge Engine: one model per file, every change goes to the controller at once. Browser only, Monaco loads lazily.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GhostGQ/challenge-engine.git",
     "directory": "packages/editor-monaco"
   },
+  "homepage": "https://github.com/GhostGQ/challenge-engine#readme",
+  "bugs": {
+    "url": "https://github.com/GhostGQ/challenge-engine/issues"
+  },
+  "keywords": [
+    "challenge-engine",
+    "coding-challenge",
+    "monaco",
+    "editor"
+  ],
   "type": "module",
-  "sideEffects": true,
+  "sideEffects": [
+    "./dist/workspace.js"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./workspace": {
+      "types": "./dist/workspace.d.ts",
+      "default": "./dist/workspace.js"
     }
   },
   "files": [
     "dist",
     "!dist/.tsbuildinfo"
   ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "dependencies": {
     "@challenge-engine/core": "workspace:*"
   },

@@ -1,6 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import { expect, test } from 'vitest';
-import { ChallengeProvider, useChallenge } from '@challenge-engine/react';
+import { ChallengeProvider, ChallengeWorkspace, useChallenge } from '@challenge-engine/react';
 import { challenge, makeRegistry } from './support.js';
 
 function Probe() {
@@ -21,4 +21,14 @@ test('server rendering works without a DOM and creates no runner', () => {
 
 test('useChallenge outside a Provider throws a clear error', () => {
   expect(() => renderToString(<Probe />)).toThrow(/ChallengeProvider/);
+});
+
+test('ChallengeWorkspace renders on the server without mounting the editor', () => {
+  const t = makeRegistry();
+  const mount = () => Promise.reject(new Error('not on the server'));
+  const html = renderToString(<ChallengeWorkspace challenge={challenge} registry={t.registry} editor={{ mount }} />);
+  expect(html).toContain('ce-editor-host');
+  expect(html).toContain('Ready to run');
+  const plain = renderToString(<ChallengeWorkspace challenge={challenge} registry={t.registry} />);
+  expect(plain).toContain('>start</textarea>');
 });

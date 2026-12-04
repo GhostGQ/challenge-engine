@@ -1,14 +1,24 @@
 {
   "name": "@challenge-engine/runner-js",
   "version": "0.1.0",
-  "private": true,
-  "description": "Browser runner for JavaScript challenges: runs code in a sandboxed cross-site iframe. Not published before 0.2.0.",
+  "description": "Browser runner for JavaScript challenges: runs code in a sandboxed iframe on a separate site that you host.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/GhostGQ/challenge-engine.git",
     "directory": "packages/runner-js"
   },
+  "homepage": "https://github.com/GhostGQ/challenge-engine#readme",
+  "bugs": {
+    "url": "https://github.com/GhostGQ/challenge-engine/issues"
+  },
+  "keywords": [
+    "challenge-engine",
+    "coding-challenge",
+    "javascript",
+    "sandbox",
+    "runner"
+  ],
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -21,6 +31,10 @@
     "dist",
     "!dist/.tsbuildinfo"
   ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
   "dependencies": {
     "@challenge-engine/core": "workspace:*"
   }

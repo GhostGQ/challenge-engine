@@ -1,0 +1,30 @@
+{
+  "name": "js-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm build:sandbox && (pnpm sandbox & VITE_SANDBOX_URL=http://127.0.0.1:5342/bootstrap.html vite --port 5341 --strictPort)",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "build:sandbox": "CE_ALLOWED_ORIGINS=http://localhost:5341 pnpm --filter sandbox exec vite build --outDir \"$PWD/e2e/dist/sandbox\" --emptyOutDir",
+    "sandbox": "CE_SANDBOX_PORT=5342 CE_ALLOWED_ORIGINS=http://localhost:5341 CE_SANDBOX_DIR=\"$PWD/e2e/dist/sandbox\" pnpm --filter sandbox serve",
+    "build:e2e": "pnpm build:sandbox && VITE_SANDBOX_URL=http://127.0.0.1:5342/bootstrap.html vite build --outDir e2e/dist/page --emptyOutDir",
+    "test:e2e": "pnpm build:e2e && playwright test"
+  },
+  "dependencies": {
+    "@challenge-engine/core": "workspace:*",
+    "@challenge-engine/editor-monaco": "workspace:*",
+    "@challenge-engine/react": "workspace:*",
+    "@challenge-engine/runner-js": "workspace:*",
+    "monaco-editor": "0.58.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.1"
+  }
+}

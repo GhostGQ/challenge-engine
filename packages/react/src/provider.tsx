@@ -89,9 +89,15 @@ export interface UseChallenge extends ChallengeState {
   readonly reset: ChallengeController['reset'];
 }
 
-export function useChallenge(): UseChallenge {
+/** Internal, not exported from the package: the controller of the nearest Provider. */
+export function useController(name: string): ChallengeController {
   const controller = useContext(ChallengeContext);
-  if (!controller) throw new Error('useChallenge must be used inside <ChallengeProvider>');
+  if (!controller) throw new Error(`${name} must be used inside <ChallengeProvider>`);
+  return controller;
+}
+
+export function useChallenge(): UseChallenge {
+  const controller = useController('useChallenge');
   const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
   const { updateFile, setActivePath, run, cancel, reset } = controller;
   return {

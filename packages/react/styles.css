@@ -1,0 +1,207 @@
+/* Challenge Engine: styles for ChallengeWorkspace. Only `.ce-*` classes, no global selectors.
+   Override any --ce-* property on .ce-workspace or on your own class. */
+
+.ce-workspace {
+  --ce-bg: #ffffff;
+  --ce-fg: #1f1f23;
+  --ce-muted: #585864;
+  --ce-border: #c6c6cf;
+  --ce-panel: #f4f4f7;
+  --ce-accent: #1d5bb8;
+  --ce-accent-fg: #ffffff;
+  --ce-pass: #17783a;
+  --ce-fail: #b42318;
+  --ce-radius: 6px;
+  --ce-font: system-ui, sans-serif;
+  --ce-mono: ui-monospace, Menlo, Consolas, monospace;
+  --ce-editor-height: 320px;
+
+  color-scheme: light;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--ce-border);
+  border-radius: var(--ce-radius);
+  background: var(--ce-bg);
+  color: var(--ce-fg);
+  font: 14px/1.45 var(--ce-font);
+}
+
+.ce-workspace[data-theme='dark'] {
+  --ce-bg: #17171a;
+  --ce-fg: #ececf0;
+  --ce-muted: #a9a9b4;
+  --ce-border: #44444e;
+  --ce-panel: #222227;
+  --ce-accent: #7cb0ff;
+  --ce-accent-fg: #0b0b0d;
+  --ce-pass: #5fcf80;
+  --ce-fail: #ff8a80;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ce-workspace:not([data-theme='light']) {
+    --ce-bg: #17171a;
+    --ce-fg: #ececf0;
+    --ce-muted: #a9a9b4;
+    --ce-border: #44444e;
+    --ce-panel: #222227;
+    --ce-accent: #7cb0ff;
+    --ce-accent-fg: #0b0b0d;
+    --ce-pass: #5fcf80;
+    --ce-fail: #ff8a80;
+    color-scheme: dark;
+  }
+}
+
+.ce-workspace *,
+.ce-workspace *::before,
+.ce-workspace *::after {
+  box-sizing: inherit;
+}
+
+.ce-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ce-files,
+.ce-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ce-editor {
+  height: var(--ce-editor-height);
+  min-width: 0;
+  border: 1px solid var(--ce-border);
+  border-radius: var(--ce-radius);
+  overflow: hidden;
+}
+
+.ce-editor-host,
+.ce-textarea {
+  width: 100%;
+  height: 100%;
+}
+
+.ce-textarea {
+  display: block;
+  margin: 0;
+  padding: 10px;
+  border: 0;
+  resize: none;
+  background: var(--ce-bg);
+  color: var(--ce-fg);
+  font: 14px/1.5 var(--ce-mono);
+  tab-size: 2;
+}
+
+.ce-button,
+.ce-file {
+  min-height: 32px;
+  padding: 4px 14px;
+  border: 1px solid var(--ce-border);
+  border-radius: var(--ce-radius);
+  background: var(--ce-panel);
+  color: var(--ce-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ce-run {
+  border-color: var(--ce-accent);
+  background: var(--ce-accent);
+  color: var(--ce-accent-fg);
+}
+
+.ce-file[aria-pressed='true'] {
+  border-color: var(--ce-accent);
+  font-weight: 600;
+}
+
+.ce-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.ce-button:focus-visible,
+.ce-file:focus-visible,
+.ce-textarea:focus-visible {
+  outline: 2px solid var(--ce-accent);
+  outline-offset: 2px;
+}
+
+.ce-status {
+  margin: 0 0 0 auto;
+  font-weight: 600;
+}
+
+.ce-status[data-status='accepted'],
+.ce-test[data-status='passed'] .ce-test-status {
+  color: var(--ce-pass);
+}
+
+.ce-status[data-status$='_error'],
+.ce-status[data-status='wrong_answer'],
+.ce-status[data-status='timeout'],
+.ce-error,
+.ce-test[data-status='failed'] .ce-test-status {
+  color: var(--ce-fail);
+}
+
+.ce-error,
+.ce-note,
+.ce-heading,
+.ce-test-title,
+.ce-compare {
+  margin: 0;
+}
+
+.ce-note,
+.ce-test-meta {
+  color: var(--ce-muted);
+}
+
+.ce-heading {
+  margin-bottom: 4px;
+  font-size: 14px;
+}
+
+.ce-tests,
+.ce-diagnostics {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ce-test,
+.ce-diagnostics > li {
+  padding: 6px 0;
+  border-top: 1px solid var(--ce-border);
+  overflow-wrap: anywhere;
+}
+
+.ce-logs,
+.ce-text,
+.ce-compare code {
+  font-family: var(--ce-mono);
+  font-size: 13px;
+}
+
+.ce-logs,
+.ce-text {
+  margin: 4px 0 0;
+  padding: 8px;
+  max-height: 240px;
+  overflow: auto;
+  border-radius: var(--ce-radius);
+  background: var(--ce-panel);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

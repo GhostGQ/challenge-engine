@@ -1,4 +1,4 @@
-import { createMonacoWorkspace, type MonacoWorkspace } from '@challenge-engine/editor-monaco';
+import { createMonacoWorkspace, type MonacoWorkspace } from '@challenge-engine/editor-monaco/workspace';
 import { editor } from 'monaco-editor/editor';
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
 import {

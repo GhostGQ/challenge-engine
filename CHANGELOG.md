@@ -14,6 +14,10 @@
 - Проверка безопасности: `pnpm test:security`. Её проходит и выпуск пакетов. В CI добавлен `pnpm audit`.
 - `dompurify` поднят до 3.5.1 через override: monaco-editor 0.58.0 тянет уязвимую 3.4.17.
 - Тесты в браузерах: `pnpm test:e2e`.
+- `react`: готовый экран `ChallengeWorkspace` (ENG-017): редактор, «Run», «Cancel», «Reset», Ctrl+Enter, статус, тесты, сообщения и консоль, всё текстом. `ChallengeEditor` и контракт редактора `EditorAdapter`; без адаптера — `<textarea>`. Тексты `enMessages` (по умолчанию) и `ruMessages`, свойство `messages`. Стили `@challenge-engine/react/styles.css`: классы `ce-*`, свойства `--ce-*`, светлая и тёмная тема.
+- `editor-monaco`: `createMonacoEditor()` для `ChallengeWorkspace`. Monaco загружается лениво, вход пакета можно импортировать на сервере. **Несовместимо:** `createMonacoWorkspace` теперь в `@challenge-engine/editor-monaco/workspace`.
+- `runner-js` и `editor-monaco` больше не `private` и выйдут в npm вместе со следующей версией. JS профиль пока только для локальной разработки (до ENG-018).
+- Пример стороннего проекта `examples/js-workspace` с тестами Playwright; `pnpm smoke` проверяет все шесть пакетов и рендеринг `ChallengeWorkspace` на сервере.
 
 ## 0.1.0 — 2026-12-03
 

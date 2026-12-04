@@ -22,7 +22,7 @@
 | `pnpm lint` | Ищет ошибки в стиле и логике кода |
 | `pnpm typecheck` | Проверяет типы в пакетах, тестах и playground |
 | `pnpm test` | Запускает тесты |
-| `pnpm test:e2e` | Собирает sandbox и playground и проверяет их в браузерах через Playwright: сначала sandbox, потом редактор и запуск в playground. Первый раз нужно `pnpm --filter sandbox exec playwright install chromium firefox webkit` |
+| `pnpm test:e2e` | Собирает sandbox, playground и `examples/js-workspace` и проверяет их в браузерах через Playwright: сначала sandbox, потом playground, потом готовый экран в примере. Первый раз нужно `pnpm --filter sandbox exec playwright install chromium firefox webkit` |
 | `pnpm test:security` | Gate безопасности профиля `js-function@1`: собирает sandbox и запускает только тесты с тегом `@security` во всех установленных браузерах. Можно выбрать браузер: `--project=chromium`. Что доказано и что нет: [EXECUTION_SECURITY.md](docs/EXECUTION_SECURITY.md#состояние-gate-для-js-function1) |
 | `pnpm build` | Собирает пакеты и playground |
 | `pnpm dev` | Запускает страницу превью (`localhost:5173`) и sandbox (`127.0.0.1:5320`). Задача на JavaScript выполняется по-настоящему, правки видны сразу |
@@ -41,10 +41,11 @@
 | `protocol` | Формат сообщений и его проверку | Ничего из workspace | React, DOM, runner |
 | `core` | Управление запуском и выбор runner | `protocol` | React, DOM, компиляторы |
 | `test-utils` | Общие тесты контракта runner (только для тестов) | `core` | Код приложения, React, DOM |
-| `react` | Компоненты и hooks | `core` | Компиляторы, конкретные runner и редакторы |
+| `react` | Компоненты, hooks, контракт редактора и стили | `core` | Компиляторы, конкретные runner и редакторы |
 | `runner-js` | Запуск JS: iframe sandbox и канал связи на стороне host | `core` | React, компиляторы, выполнение кода на странице host |
 | `editor-monaco` | Редактор Monaco: модели файлов, снимок, сброс (ADR-008) | `core` | React, runner, компиляторы, выполнение кода |
 | `apps/playground` | Внутренний стенд | Публичные exports пакетов | Внутренние файлы пакетов |
+| `examples/*` | Примеры потребителя пакетов | Публичные exports пакетов | Внутренние файлы пакетов, код `apps/*` |
 | `apps/sandbox` | Отдельный сайт, где выполняется код | `protocol` | Cookie и данные приложения, `allow-same-origin`, загрузка из сети |
 
 - Импортируй пакет только по имени, например `@challenge-engine/core`. Путь вида `../../protocol/src` запрещён.

@@ -2,7 +2,7 @@
 
 Пример собран для проекта на Vite, React 19 и TypeScript. Что значат слова «runner», «профиль» и «registry», написано в [USAGE.md](USAGE.md#главные-слова).
 
-Готового runner для настоящего кода нет. Здесь используется учебный runner: он сравнивает введённый текст с правильным и ничего не выполняет. Чтобы проверять настоящий код, придётся написать свой runner или ждать версию 0.2.0.
+Здесь используется учебный runner: он сравнивает введённый текст с правильным и ничего не выполняет. Готовый экран с настоящим runner для JavaScript: [раздел 3.1](#31-готовый-экран-для-javascript).
 
 План:
 
@@ -45,7 +45,12 @@ pnpm --filter @challenge-engine/protocol pack --pack-destination /path/to/app/ve
 pnpm --filter @challenge-engine/core pack --pack-destination /path/to/app/vendor
 pnpm --filter @challenge-engine/react pack --pack-destination /path/to/app/vendor
 pnpm --filter @challenge-engine/test-utils pack --pack-destination /path/to/app/vendor
+# Для готового экрана с JavaScript (в npm их пока нет):
+pnpm --filter @challenge-engine/runner-js pack --pack-destination /path/to/app/vendor
+pnpm --filter @challenge-engine/editor-monaco pack --pack-destination /path/to/app/vendor
 ```
+
+Ставятся они так же, как `react`. Для `editor-monaco` нужен ещё `monaco-editor@0.58.0`.
 
 ### Поставить через pnpm
 
@@ -150,7 +155,9 @@ export function CodeEditor({ value, onChange }: CodeEditorProps) {
 
 ### Если нужен Monaco
 
-Monaco — редактор из VS Code. Адаптер по правилам [ADR-008](adr/008-editor-monaco.md) лежит в пакете `@challenge-engine/editor-monaco`. Пакет пока закрытый и не публикуется. Пример обёртки для React: [monaco.tsx](../apps/playground/src/monaco.tsx), а загрузка и запасной вариант: [editor.tsx](../apps/playground/src/editor.tsx). Обёртка должна:
+Monaco — редактор из VS Code. Проще всего взять `createMonacoEditor()` из `@challenge-engine/editor-monaco` и передать его в `ChallengeWorkspace` или `ChallengeEditor`: [USAGE.md](USAGE.md#monaco). Он сам загружает Monaco лениво, создаёт и удаляет модели и делает сброс правкой.
+
+Если пишете свою обёртку (ADR-008), `createMonacoWorkspace` лежит в `@challenge-engine/editor-monaco/workspace`. Пример для React: [monaco.tsx](../apps/playground/src/monaco.tsx), загрузка и запасной вариант: [editor.tsx](../apps/playground/src/editor.tsx). Обёртка должна:
 
 - создавать редактор в эффекте React, то есть только в браузере, и загружать Monaco лениво;
 - передавать каждое изменение в `onChange` сразу, без задержки;
@@ -164,6 +171,23 @@ Monaco — редактор из VS Code. Адаптер по правилам [
 Monaco общий для всей страницы: одни настройки TypeScript, один worker на всё время жизни страницы. Monaco вставляет стили без nonce, поэтому CSP страницы должен разрешать `style-src 'self' 'unsafe-inline'`.
 
 `monaco-editor` 0.58.0 закрепляет `dompurify` 3.4.17 с уязвимостью GHSA-hrxw-jjj6-2g2j (high). Если вы собираете Monaco у себя, переопределите `dompurify` на `>=3.5.0`, пока Monaco его не обновит. У нас это `pnpm.overrides` в корневом `package.json`.
+
+## 3.1. Готовый экран для JavaScript
+
+`ChallengeWorkspace` + `createMonacoEditor` + `createJsRunner`: код в [USAGE.md](USAGE.md#готовый-экран-challengeworkspace), рабочий проект в [examples/js-workspace](../examples/js-workspace).
+
+Что вы размещаете и настраиваете сами:
+
+1. **Sandbox на отдельном сайте.** Это сборка `apps/sandbox`: два файла и заголовки. Отдельный домен, не поддомен приложения, без cookie. `CE_ALLOWED_ORIGINS` — origin вашего приложения. Как собрать и какие заголовки: [apps/sandbox/README.md](../apps/sandbox/README.md).
+2. **Адрес sandbox** — из настроек сборки или сервера, например `VITE_SANDBOX_URL`. Никогда из данных задачи, адреса страницы или ввода ученика. `createJsRunner` откажет, если адрес на том же origin, что приложение.
+3. **CSP приложения.** Monaco вставляет стили без nonce: нужен `style-src 'self' 'unsafe-inline'`. `frame-src` (или `child-src`) должен разрешать сайт sandbox. Сборка Vite кладёт workers Monaco отдельными файлами на ваш сайт: `worker-src 'self'`. Пример `examples/js-workspace` работает без CSP, сочетание этих правил вместе не проверено.
+4. **Workers Monaco** (`MonacoEnvironment`) и, если нужно, настройки TypeScript — один раз на страницу.
+5. **Лимиты в registry.** У sandbox 3 секунды на запуск, `totalMs` ставьте около 20 000 мс.
+
+Ограничения сейчас:
+
+- JS профиль — только для локальной разработки, пока не готовы проверки развёртывания (ENG-018).
+- Результат из браузера всегда `client_reported`. Сервер не должен считать его доказательством.
 
 ## 4. Показ результата
 
@@ -544,7 +568,7 @@ pnpm exec vitest run
 
 ## 8. Next.js и рендеринг на сервере
 
-Пакеты `core` и `react` можно импортировать на сервере: страница браузера им не нужна. При рендеринге на сервере runner не создаётся.
+Пакеты `core`, `react`, `runner-js` и `editor-monaco` можно импортировать на сервере: страница браузера им не нужна. При рендеринге на сервере runner не создаётся, а `ChallengeWorkspace` рисует пустое место под редактор. Monaco загружается уже в браузере. Импорт `@challenge-engine/editor-monaco/workspace` и самого `monaco-editor` на сервере падает.
 
 В пакете `react` нет строки `'use client'`. Если импортировать его прямо в серверный компонент Next.js, сборка падает с ошибкой `createContext is not a function`. Что делать:
 

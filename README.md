@@ -2,9 +2,9 @@
 
 Challenge Engine помогает встроить упражнение по программированию в своё приложение.
 Библиотека хранит код ученика, запускает проверку, отменяет её и отдаёт результат.
-Внешний вид экрана вы делаете сами.
+Есть готовый экран `ChallengeWorkspace`, а можно сделать свой поверх `useChallenge`.
 
-**Главное ограничение: проверить настоящий код пока нельзя.** Для этого нужен runner, то есть часть, которая запускает код и проверяет ответ. Готового runner ещё нет. Он запланирован на версию 0.2.0.
+**Главное ограничение:** код на JavaScript проверяет `@challenge-engine/runner-js`, но только в связке с вашим sandbox на отдельном сайте и пока только для локальной разработки. Проверки развёртывания sandbox (ENG-018) ещё не готовы. Пакеты `runner-js` и `editor-monaco` выйдут в npm с версией 0.2.0, сейчас их можно поставить [из архивов](docs/INTEGRATION.md#поставить-из-архивов).
 
 ## Установка
 
@@ -119,6 +119,31 @@ export default function App() {
 
 Чтобы проверять настоящий код ученика, напишите свой runner. См. [раздел о своём runner](docs/INTEGRATION.md#7-свой-runner) и [правила безопасности](docs/EXECUTION_SECURITY.md).
 
+### Готовый экран для JavaScript
+
+```tsx
+import { createRunnerRegistry } from '@challenge-engine/core';
+import { createMonacoEditor } from '@challenge-engine/editor-monaco';
+import { ChallengeWorkspace } from '@challenge-engine/react';
+import '@challenge-engine/react/styles.css';
+import { createJsRunner, jsFunctionProfile } from '@challenge-engine/runner-js';
+
+// Адрес sandbox из настроек приложения, никогда из данных задачи.
+const sandboxUrl = import.meta.env.VITE_SANDBOX_URL;
+const registry = createRunnerRegistry([
+  {
+    profile: jsFunctionProfile,
+    limits: { initMs: 15_000, totalMs: 20_000 },
+    createRunner: () => createJsRunner({ sandboxUrl }),
+  },
+]);
+const editor = createMonacoEditor();
+
+<ChallengeWorkspace challenge={challenge} registry={registry} editor={editor} onResult={save} />;
+```
+
+Workers Monaco, тексты, тема и что разместить у себя: [USAGE.md](docs/USAGE.md#готовый-экран-challengeworkspace). Рабочий пример: [examples/js-workspace](examples/js-workspace).
+
 ## Что уже есть
 
 | Возможность | Состояние |
@@ -127,15 +152,17 @@ export default function App() {
 | Хранение кода на экране и сброс к началу | Работает |
 | Проверка формата запроса и ответа | Работает |
 | React: `ChallengeProvider` и `useChallenge` | Работает |
+| Готовый экран `ChallengeWorkspace`: редактор, кнопки, тесты, консоль, стили | Работает |
+| Редактор Monaco (`editor-monaco`) | Работает |
+| Запуск кода на JavaScript (`runner-js` и свой sandbox) | Работает, только для локальной разработки до ENG-018 |
 | Использование без React | Работает |
 | Общие тесты для своего runner | Работают |
-| Демо с редактором Monaco | Работает, но код не выполняет |
-| Запуск кода на JavaScript, TypeScript, React | Нет |
-| Готовые компоненты: экран, кнопки, редактор, стили | Нет |
+| Демо с редактором Monaco | Работает. Код на JavaScript выполняет после `pnpm dev` |
+| Запуск кода на TypeScript и React | Нет |
 | Проверка на сервере | Нет |
-| Пакеты в npm | Версия 0.1.0, [как поставить](#установка) |
+| Пакеты в npm | Версия 0.1.0 без `runner-js` и `editor-monaco`, [как поставить](#установка) |
 
-Раздел 7 в [CHALLENGE_ENGINE.md](docs/CHALLENGE_ENGINE.md) показывает готовые компоненты. Это план на будущее: в коде их нет.
+Раздел 7 в [CHALLENGE_ENGINE.md](docs/CHALLENGE_ENGINE.md) показывает компоненты шире, чем есть. В коде пока `ChallengeWorkspace` и `ChallengeEditor`, без отдельных кнопок, preview и панели diagnostics.
 
 ## Посмотреть демо
 
@@ -157,7 +184,9 @@ pnpm dev
 | Пакет | Когда нужен |
 |---|---|
 | `@challenge-engine/core` | Всегда: создаёт список runner, управляет запуском |
-| `@challenge-engine/react` | Если приложение на React 19 |
+| `@challenge-engine/react` | Если приложение на React 19. Готовый экран и стили |
+| `@challenge-engine/runner-js` | Чтобы выполнять JavaScript. Нужен свой sandbox на отдельном сайте |
+| `@challenge-engine/editor-monaco` | Если нужен редактор Monaco. Без него будет обычный `<textarea>` |
 | `@challenge-engine/test-utils` | Если пишете свой runner. Только для тестов |
 | `@challenge-engine/protocol` | Отдельно не импортируют: `core` отдаёт всё его содержимое |
 

@@ -42,8 +42,8 @@ export default defineConfig(
     },
   },
   {
-    // apps/playground: Playwright tests and config, plain JS for Node and browser. Only globals are added.
-    files: ['apps/playground/**/*.mjs'],
+    // apps/playground and examples: Playwright tests and config, plain JS for Node and browser. Only globals are added.
+    files: ['apps/playground/**/*.mjs', 'examples/*/**/*.mjs'],
     languageOptions: { globals: { URL: 'readonly', navigator: 'readonly' } },
   },
   {

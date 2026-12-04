@@ -9,9 +9,9 @@ import { join, sep } from 'node:path';
 import process from 'node:process';
 
 const root = join(import.meta.dirname, '..');
-const names = ['core', 'protocol', 'react', 'test-utils'];
+const names = ['core', 'editor-monaco', 'protocol', 'react', 'runner-js', 'test-utils'];
 const packages = names.map((name) => `@challenge-engine/${name}`);
-const allowed = /^package\/(package\.json|README\.md|LICENSE|dist\/[\w-]+\.(js|d\.ts))$/;
+const allowed = /^package\/(package\.json|README\.md|LICENSE|styles\.css|dist\/[\w-]+\.(js|d\.ts))$/;
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const step = (text) => console.log(`smoke: ${text}`);
@@ -53,8 +53,35 @@ const consumerFiles = {
   'index.html': '<div id="root"></div><script type="module" src="/src/main.tsx"></script>\n',
   'src/main.tsx': `
 import { createRunnerRegistry, type ChallengeDefinition, type ChallengeRunner } from '@challenge-engine/core';
-import { ChallengeProvider, useChallenge } from '@challenge-engine/react';
+import { createMonacoEditor } from '@challenge-engine/editor-monaco';
+import {
+  ChallengeProvider,
+  ChallengeWorkspace,
+  ruMessages,
+  useChallenge,
+  type EditorAdapter,
+} from '@challenge-engine/react';
+import '@challenge-engine/react/styles.css';
+import { createJsRunner, jsFunctionProfile } from '@challenge-engine/runner-js';
 import { createRoot } from 'react-dom/client';
+
+// The Monaco editor must stay assignable to the editor contract of react.
+const editor: EditorAdapter = createMonacoEditor({ ariaLabel: 'Code' });
+const jsRegistry = createRunnerRegistry([
+  {
+    profile: jsFunctionProfile,
+    limits: { initMs: 15000, totalMs: 20000 },
+    createRunner: () => createJsRunner({ sandboxUrl: 'https://sandbox.example.net/bootstrap.html' }),
+  },
+]);
+const jsChallenge: ChallengeDefinition = {
+  id: 'js',
+  revision: 1,
+  profile: jsFunctionProfile,
+  starterFiles: [{ path: 'solution.js', content: '' }],
+  editablePaths: ['solution.js'],
+  tests: { id: 'tests', files: [], requiredTestIds: ['t1'] },
+};
 
 const profile = { id: 'smoke', version: 1 };
 const runner: ChallengeRunner = {
@@ -80,7 +107,17 @@ function Screen() {
   return <button onClick={() => void run()}>{phase}{wrong}</button>;
 }
 createRoot(document.getElementById('root')!).render(
-  <ChallengeProvider challenge={challenge} registry={registry}><Screen /></ChallengeProvider>,
+  <>
+    <ChallengeProvider challenge={challenge} registry={registry}><Screen /></ChallengeProvider>
+    <ChallengeWorkspace
+      challenge={jsChallenge}
+      registry={jsRegistry}
+      editor={createMonacoEditor()}
+      messages={ruMessages}
+      theme="dark"
+      onResult={(result) => console.log(result.status)}
+    />
+  </>,
 );
 `,
   'src/smoke.test.ts': `
@@ -104,6 +141,30 @@ const { createChallengeController, createRunnerRegistry } = await import('@chall
 const react = await import('@challenge-engine/react');
 assert.equal(typeof react.ChallengeProvider, 'function');
 assert.equal(typeof react.useChallenge, 'function');
+// Server-side imports: no window, no Monaco until mount.
+const { createMonacoEditor } = await import('@challenge-engine/editor-monaco');
+const { createJsRunner, jsFunctionProfile } = await import('@challenge-engine/runner-js');
+assert.equal(typeof createJsRunner, 'function');
+const { createElement } = await import('react');
+const { renderToString } = await import('react-dom/server');
+const html = renderToString(
+  createElement(react.ChallengeWorkspace, {
+    challenge: {
+      id: 'js',
+      revision: 1,
+      profile: jsFunctionProfile,
+      starterFiles: [{ path: 'solution.js', content: 'x' }],
+      editablePaths: ['solution.js'],
+      tests: { id: 'tests', files: [], requiredTestIds: ['t1'] },
+    },
+    registry: createRunnerRegistry([
+      { profile: jsFunctionProfile, limits: { initMs: 1000, totalMs: 1000 }, createRunner: () => ({}) },
+    ]),
+    editor: createMonacoEditor(),
+  }),
+);
+assert(html.includes('ce-editor-host'), html);
+console.log('server render: ok');
 
 const profile = { id: 'smoke', version: 1 };
 const createRunner = () => ({
@@ -153,7 +214,7 @@ try {
     readdirSync(join(root, 'packages'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory())
       .map((entry) => entry.name)
-      // Private packages are never published (runner-js until 0.2.0).
+      // Private packages are never published.
       .filter((name) => !readJson(join(root, 'packages', name, 'package.json')).private)
       .sort(),
     names,
@@ -184,6 +245,7 @@ try {
     ...Object.fromEntries(tarballs),
     react: installed('packages/react', 'react'),
     'react-dom': installed('packages/react', 'react-dom'),
+    'monaco-editor': installed('packages/editor-monaco', 'monaco-editor'),
     '@types/react': installed('packages/react', '@types/react'),
     '@types/react-dom': installed('packages/react', '@types/react-dom'),
     '@vitejs/plugin-react': installed('apps/playground', '@vitejs/plugin-react'),
@@ -201,7 +263,8 @@ try {
       moduleResolution: 'Bundler',
       jsx: 'react-jsx',
       noEmit: true,
-      types: [],
+      // Like any Vite app: declares `import './x.css'`.
+      types: ['vite/client'],
       skipLibCheck,
     },
     include: skipLibCheck ? ['src'] : ['src/main.tsx'],
@@ -235,6 +298,12 @@ try {
   step('vite build');
   run('pnpm', ['exec', 'vite', 'build'], consumer);
   assert(existsSync(join(consumer, 'dist', 'index.html')));
+  // `sideEffects` must keep the CSS import.
+  const assets = join(consumer, 'dist', 'assets');
+  assert(
+    readdirSync(assets).some((file) => file.endsWith('.css') && readFileSync(join(assets, file), 'utf8').includes('.ce-workspace')),
+    'styles.css is not in the build',
+  );
 
   step('node without DOM');
   run(process.execPath, ['run.mjs'], consumer);

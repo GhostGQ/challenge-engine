@@ -39,6 +39,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # WebKit runs only locally: `pnpm test:e2e` without --project.
       # This includes the security gate: every @security test is part of the sandbox suite.
-      # sandbox and playground pin the same Playwright, so they share these browsers.
+      # sandbox, playground and examples/js-workspace pin the same Playwright, so they share these browsers.
       - run: pnpm --filter sandbox exec playwright install --with-deps chromium firefox
       - run: pnpm test:e2e --project=chromium --project=firefox

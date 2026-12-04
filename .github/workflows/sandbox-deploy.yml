@@ -32,7 +32,7 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @challenge-engine/sandbox build
+      - run: pnpm exec tsc -b && pnpm --filter @challenge-engine/sandbox build
 
       # The *.pages.dev name can get a suffix when the plain one is taken: read it back from the API.
       - name: Find or create the Pages project

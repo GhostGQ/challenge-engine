@@ -2,7 +2,7 @@ import { useChallenge } from '@challenge-engine/react';
 import { useEffect, useState, type ComponentType, type CSSProperties } from 'react';
 import { scenarios, type Scenario } from './demo-runner';
 import type { EditorProps } from './editor';
-import { problems, scenarioIds, scenarioPath, scenarioText, type Problem } from './problems';
+import { isDemo, problems, scenarioIds, scenarioPath, scenarioText, type Problem } from './problems';
 import { ProblemPanel } from './problem-panel';
 import { Divider } from './split';
 import { phaseNames, statusNames, TestPanel, type TestTab } from './test-panel';
@@ -118,24 +118,26 @@ export function App({ Editor, problem, onProblem }: AppProps) {
         </div>
       </header>
 
-      <div className="demo-bar">
-        <p>Демо: код не выполняется. Результат выбирается в списке.</p>
-        <label>
-          Результат запуска{' '}
-          <select
-            value={scenario ?? ''}
-            onChange={(event) =>
-              challenge.updateFile(scenarioPath, scenarioText(event.target.value as Scenario))
-            }
-          >
-            {scenarioIds.map((id) => (
-              <option key={id} value={id}>
-                {scenarios[id]}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      {isDemo(problem) && (
+        <div className="demo-bar">
+          <p>Демо: код не выполняется. Результат выбирается в списке.</p>
+          <label>
+            Результат запуска{' '}
+            <select
+              value={scenario ?? ''}
+              onChange={(event) =>
+                challenge.updateFile(scenarioPath, scenarioText(event.target.value as Scenario))
+              }
+            >
+              {scenarioIds.map((id) => (
+                <option key={id} value={id}>
+                  {scenarios[id]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
 
       {/* Not the result panel, so a screen reader hears only this short line. */}
       <p role="status" className="sr-only">

@@ -9,8 +9,9 @@
 | `packages/test-utils` | Общий набор тестов, который должен пройти каждый runner | Проверки контракта и тесты на сломанные runner |
 | `packages/react` | Интеграция с React | `ChallengeProvider` и `useChallenge` поверх controller |
 | `packages/runner-js` | Runner для JavaScript: iframe sandbox, рукопожатие, канал | Закрытый пакет, не публикуется до 0.2.0. Код ученика выполняет sandbox, [README](../packages/runner-js/README.md) |
+| `packages/editor-monaco` | Адаптер редактора Monaco по ADR-008: один редактор, модель на файл, сразу передаёт каждую правку, сброс через правку модели | Закрытый пакет, не публикуется. Без React. Тесты в jsdom: `packages/editor-monaco/test` |
 | `apps/sandbox` | Отдельный сайт sandbox: `bootstrap`, harness для worker (`src/harness.js`), проверки `expect` (`src/expect.js`), сборка итога (`src/result.ts`), заголовки, сервер для разработки, тесты Playwright и Vitest | Профиль `js-function@1`. [README](../apps/sandbox/README.md), `pnpm test:e2e` |
-| `apps/playground` | Демо страницы задачи | Описание, редактор Monaco и тесты. Код не запускается, ответ задан сценарием |
+| `apps/playground` | Демо страницы задачи | Описание, редактор (`editor-monaco`) и тесты. Без `VITE_SANDBOX_URL` (GitHub Pages, `pnpm build`) код не запускается, ответ задан сценарием. С ним задача на JavaScript идёт в настоящий runner (`pnpm dev`). Тесты Playwright в `e2e/` |
 | `README.md` | Что это, состояние, быстрый старт | Заполнено |
 | `docs/USAGE.md` | Как пользоваться библиотекой | Заполнено |
 | `docs/INTEGRATION.md` | Как встроить в другой проект | Заполнено |
@@ -32,6 +33,8 @@
 ```text
 playground → react → core → protocol
 playground → core
+playground → editor-monaco → core
+playground → runner-js → core
 playground (тесты) → test-utils → core
 react → core → protocol
 runner-js → core
@@ -48,3 +51,5 @@ sandbox (тесты e2e) → runner-js, core
 - Новый пакет нужно добавить в `references` файла `tsconfig.check.json`.
 - `apps/sandbox` собирается через Vite в один скрипт `dist/bootstrap.js`. `src/harness.js` и `src/expect.js` попадают в него как текст (`?raw`). Тесты e2e собирают свою копию в `apps/sandbox/e2e/dist`.
 - Тесты Vitest для sandbox лежат в `apps/sandbox/test`, их типы проверяет `tsconfig.json` самого sandbox.
+- Тесты e2e playground собирают sandbox и playground в `apps/playground/e2e/dist`. Страница на `localhost:5331`, sandbox на `127.0.0.1:5332`.
+- `pnpm dev`: sandbox собирается с `CE_ALLOWED_ORIGINS=http://localhost:5173` и работает на `127.0.0.1:5320`, playground получает `VITE_SANDBOX_URL`.

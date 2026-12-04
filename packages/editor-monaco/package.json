@@ -1,0 +1,33 @@
+{
+  "name": "@challenge-engine/editor-monaco",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monaco editor adapter: one editor, one model per file, every change goes to the controller at once.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GhostGQ/challenge-engine.git",
+    "directory": "packages/editor-monaco"
+  },
+  "type": "module",
+  "sideEffects": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/.tsbuildinfo"
+  ],
+  "dependencies": {
+    "@challenge-engine/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "monaco-editor": "0.58.0"
+  },
+  "devDependencies": {
+    "monaco-editor": "0.58.0"
+  }
+}

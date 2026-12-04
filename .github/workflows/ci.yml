@@ -36,5 +36,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # WebKit runs only locally: `pnpm test:e2e` without --project.
+      # sandbox and playground pin the same Playwright, so they share these browsers.
       - run: pnpm --filter sandbox exec playwright install --with-deps chromium firefox
       - run: pnpm test:e2e --project=chromium --project=firefox

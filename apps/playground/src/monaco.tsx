@@ -1,10 +1,6 @@
-import { editor, Uri } from 'monaco-editor/editor';
+import { createMonacoWorkspace, type MonacoWorkspace } from '@challenge-engine/editor-monaco';
+import { editor } from 'monaco-editor/editor';
 import EditorWorker from 'monaco-editor/editor/editor.worker?worker';
-// All features at once: the TypeScript mode loads them anyway, but later, and then a second
-// editor fails because Monaco does not add services after its start.
-import 'monaco-editor/features/register.all';
-import 'monaco-editor/languages/definitions/javascript/register';
-import 'monaco-editor/languages/definitions/typescript/register';
 import {
   JsxEmit,
   ModuleKind,
@@ -13,9 +9,10 @@ import {
   typescriptDefaults,
 } from 'monaco-editor/languages/features/typescript/register';
 import TypeScriptWorker from 'monaco-editor/language/typescript/ts.worker?worker';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { EditorLib, EditorProps } from './editor';
 
+// Page-global settings are the host's job (ADR-008): workers, compiler options, themes.
 // Language services only: they parse the code and never run it.
 globalThis.MonacoEnvironment = {
   getWorker: (_, label) =>
@@ -63,58 +60,49 @@ editor.defineTheme('ce-dark', {
 
 const noLibs: readonly EditorLib[] = [];
 
+// Unique per mount: a StrictMode remount or a second editor never meets an old model.
+let mounts = 0;
+
 export interface MonacoEditorProps extends EditorProps {
   readonly libs?: readonly EditorLib[];
 }
 
 export default function MonacoEditor({ path, value, onChange, theme, libs = noLibs }: MonacoEditorProps) {
   const host = useRef<HTMLDivElement>(null);
-  const instance = useRef<editor.IStandaloneCodeEditor | null>(null);
-  const change = useRef(onChange);
-  const [initialValue] = useState(value);
+  const workspace = useRef<MonacoWorkspace | null>(null);
+  const latest = useRef({ value, onChange });
 
+  // Declared first, so the effect below always sees the latest props.
   useEffect(() => {
-    change.current = onChange;
+    latest.current = { value, onChange };
   });
 
   useEffect(() => {
-    const types = libs.map((lib) => typescriptDefaults.addExtraLib(lib.content, lib.path));
-    const uri = Uri.parse(`file:///${path}`);
-    // Two models with one URI throw.
-    editor.getModel(uri)?.dispose();
-    const model = editor.createModel(initialValue, path.endsWith('.js') ? 'javascript' : 'typescript', uri);
-    const created = editor.create(host.current!, {
-      model,
-      automaticLayout: true,
+    const created = createMonacoWorkspace({
+      container: host.current!,
+      workspaceId: `playground-${++mounts}`,
+      files: [{ path, content: latest.current.value }],
+      libs,
+      onChange: (_, content) => latest.current.onChange(content),
       ariaLabel: 'Код решения. Ctrl+M переключает действие клавиши Tab, на Mac Ctrl+Shift+M',
-      fixedOverflowWidgets: true,
-      fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
-      fontSize: 14,
-      minimap: { enabled: false },
-      padding: { top: 12, bottom: 12 },
-      scrollBeyondLastLine: false,
-      stickyScroll: { enabled: false },
-      tabSize: 2,
+      editorOptions: {
+        fontFamily: 'ui-monospace, Menlo, Consolas, monospace',
+        fontSize: 14,
+        padding: { top: 12, bottom: 12 },
+        stickyScroll: { enabled: false },
+      },
     });
-    const listener = created.onDidChangeModelContent(() => change.current(created.getValue()));
-    instance.current = created;
+    workspace.current = created;
     return () => {
-      instance.current = null;
-      listener.dispose();
+      workspace.current = null;
       created.dispose();
-      model.dispose();
-      for (const type of types) type.dispose();
     };
-  }, [initialValue, path, libs]);
+  }, [path, libs]);
 
+  // A reset is an undoable edit; the same text coming back is ignored.
   useEffect(() => {
-    const model = instance.current?.getModel();
-    // The same text coming back must not move the cursor.
-    if (!model || model.getValue() === value) return;
-    model.pushStackElement();
-    model.pushEditOperations([], [{ range: model.getFullModelRange(), text: value }], () => null);
-    model.pushStackElement();
-  }, [value]);
+    workspace.current?.sync({ files: [{ path, content: value }] });
+  }, [path, value]);
 
   useEffect(() => {
     editor.setTheme(`ce-${theme}`);

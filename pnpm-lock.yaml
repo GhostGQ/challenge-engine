@@ -35,9 +35,15 @@ importers:
       '@challenge-engine/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@challenge-engine/editor-monaco':
+        specifier: workspace:*
+        version: link:../../packages/editor-monaco
       '@challenge-engine/react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@challenge-engine/runner-js':
+        specifier: workspace:*
+        version: link:../../packages/runner-js
       monaco-editor:
         specifier: 0.58.0
         version: 0.58.0
@@ -51,6 +57,9 @@ importers:
       '@challenge-engine/test-utils':
         specifier: workspace:*
         version: link:../../packages/test-utils
+      '@playwright/test':
+        specifier: 1.65.2
+        version: 1.65.2
       '@types/react':
         specifier: ^19.3.3
         version: 19.3.3
@@ -91,6 +100,16 @@ importers:
       '@challenge-engine/protocol':
         specifier: workspace:*
         version: link:../protocol
+
+  packages/editor-monaco:
+    dependencies:
+      '@challenge-engine/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      monaco-editor:
+        specifier: 0.58.0
+        version: 0.58.0
 
   packages/protocol:
     dependencies:

@@ -1,6 +1,8 @@
 import type { ChallengeDefinition } from '@challenge-engine/core';
+import { jsFunctionProfile } from '@challenge-engine/runner-js';
 import type { ReactNode } from 'react';
 import { demoProfile, scenarios, type Scenario } from './demo-runner';
+import { sandboxUrl } from './sandbox';
 
 /** Hidden file with the demo answer. It goes first, so its marker always wins. */
 export const scenarioPath = 'demo.txt';
@@ -34,6 +36,8 @@ interface ProblemContent {
     readonly input: string;
     readonly expected: string;
   }[];
+  /** Real tests (ADR-009) for the `js-function@1` runner. Used only when a sandbox is configured. */
+  readonly testFile?: string;
 }
 
 export interface Problem extends ProblemContent {
@@ -123,6 +127,31 @@ const contents: readonly ProblemContent[] = [
         expected: '1',
       },
     ],
+    testFile: `export default ({ test, expect }) => {
+  test('t1', 'Возвращает результат первого вызова', ({ solution }) => {
+    const double = solution.once((x) => x * 2);
+    expect([double(5), double(100)]).toEqual([10, 10]);
+  });
+  test('t2', 'Передаёт аргументы и this', ({ solution }) => {
+    const user = {
+      name: 'Аня',
+      greet: solution.once(function (word) {
+        return word + ', ' + this.name;
+      }),
+    };
+    expect(user.greet('Привет')).toBe('Привет, Аня');
+  });
+  test('t3', 'Вызывает fn один раз', ({ solution }) => {
+    let calls = 0;
+    const run = solution.once(() => {
+      calls += 1;
+    });
+    run();
+    run();
+    expect(calls).toBe(1);
+  });
+};
+`,
   },
   {
     id: 'example_ts_group_by_001',
@@ -294,17 +323,37 @@ export function Counter({ initial }: CounterProps) {
   },
 ];
 
+const requiredTestIds = (content: ProblemContent) => content.tests.map((test) => test.id);
+
+/** Real run in the sandbox: only the solution, the tests come from the problem. */
+const realChallenge = (content: ProblemContent, testFile: string): ChallengeDefinition => ({
+  id: content.id,
+  revision: 1,
+  profile: jsFunctionProfile,
+  starterFiles: [{ path: content.solutionPath, content: content.starterCode }],
+  editablePaths: [content.solutionPath],
+  tests: {
+    id: `${content.id}-tests`,
+    files: [{ path: 'tests/solution.test.js', content: testFile }],
+    requiredTestIds: requiredTestIds(content),
+  },
+});
+
+const demoChallenge = (content: ProblemContent): ChallengeDefinition => ({
+  id: content.id,
+  revision: 1,
+  profile: demoProfile,
+  starterFiles: [
+    { path: scenarioPath, content: scenarioText('accepted') },
+    { path: content.solutionPath, content: content.starterCode },
+  ],
+  editablePaths: [content.solutionPath, scenarioPath],
+  tests: { id: 'demo-tests', files: [], requiredTestIds: requiredTestIds(content) },
+});
+
 export const problems: readonly Problem[] = contents.map((content) => ({
   ...content,
-  challenge: {
-    id: content.id,
-    revision: 1,
-    profile: demoProfile,
-    starterFiles: [
-      { path: scenarioPath, content: scenarioText('accepted') },
-      { path: content.solutionPath, content: content.starterCode },
-    ],
-    editablePaths: [content.solutionPath, scenarioPath],
-    tests: { id: 'demo-tests', files: [], requiredTestIds: content.tests.map((test) => test.id) },
-  },
+  challenge: sandboxUrl && content.testFile ? realChallenge(content, content.testFile) : demoChallenge(content),
 }));
+
+export const isDemo = (problem: Problem) => problem.challenge.profile.id === demoProfile.id;

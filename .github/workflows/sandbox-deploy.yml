@@ -78,4 +78,7 @@ jobs:
 
       - name: Summary
         if: always() && steps.site.outputs.url
-        run: echo "Sandbox: \`${{ steps.site.outputs.url }}\` (set it as the repository variable SANDBOX_URL)" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          URL: ${{ steps.site.outputs.url }}
+        run: |
+          echo "Sandbox: \`$URL\` (set it as the repository variable SANDBOX_URL)" >> "$GITHUB_STEP_SUMMARY"
